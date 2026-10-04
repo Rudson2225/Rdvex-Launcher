@@ -1,0 +1,115 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- Runtime -->
+    <AspNetCoreVersion>10.0.12</AspNetCoreVersion>
+    <!-- Data / persistence -->
+    <EfCoreVersion>10.0.12</EfCoreVersion>
+    <NpgsqlEfCoreVersion>10.0.3</NpgsqlEfCoreVersion>
+    <!-- Logging / telemetry -->
+    <SerilogVersion>4.3.0</SerilogVersion>
+    <SerilogAspNetCoreVersion>10.0.0</SerilogAspNetCoreVersion>
+    <SerilogSinksConsoleVersion>6.1.1</SerilogSinksConsoleVersion>
+    <SerilogSinksFileVersion>7.0.0</SerilogSinksFileVersion>
+    <OpenTelemetryVersion>1.19.1</OpenTelemetryVersion>
+    <PrometheusAspNetCoreVersion>8.2.1</PrometheusAspNetCoreVersion>
+    <!-- Application -->
+    <MediatRVersion>14.2.0</MediatRVersion>
+    <FluentValidationVersion>12.1.1</FluentValidationVersion>
+    <!--
+      IdentityModel is pinned to 8.19.2 because that is the version the recovered
+      Infrastructure assembly actually bound against (AssemblyRef
+      System.IdentityModel.Tokens.Jwt / Microsoft.IdentityModel.Tokens, both 8.19.2.0).
+      It is not a free choice: JwtBearer 10.0.12 depends on
+      Microsoft.IdentityModel.Protocols.OpenIdConnect 8.19.2, which depends on these two
+      at 8.19.2, so this pin matches what the stack already resolves and transitive
+      pinning stays consistent.
+    -->
+    <IdentityModelVersion>8.19.2</IdentityModelVersion>
+    <ExtensionsHttpVersion>10.0.12</ExtensionsHttpVersion>
+    <ExtensionsCachingVersion>10.0.12</ExtensionsCachingVersion>
+    <DataProtectionVersion>10.0.12</DataProtectionVersion>
+    <Argon2Version>1.3.1</Argon2Version>
+    <BouncyCastleVersion>2.4.0</BouncyCastleVersion>
+    <!-- Launcher -->
+    <AvaloniaVersion>12.1.3</AvaloniaVersion>
+    <CommunityToolkitMvvmVersion>8.4.2</CommunityToolkitMvvmVersion>
+    <!--
+      FluentAssertions is pinned to 7.2.0 on purpose: 8.x moved to a commercial
+      licence for commercial use. This project ships a commercial product, so we
+      stay on the last Apache-2.0 release.
+    -->
+    <!-- Tests -->
+    <XunitVersion>4.0.1</XunitVersion>
+    <XunitRunnerVersion>4.0.1</XunitRunnerVersion>
+    <FluentAssertionsVersion>7.2.0</FluentAssertionsVersion>
+    <NSubstituteVersion>5.3.0</NSubstituteVersion>
+    <MicrosoftNetTestingVersion>18.10.1</MicrosoftNetTestingVersion>
+    <RespawnVersion>7.0.0</RespawnVersion>
+    <BogusVersion>35.6.5</BogusVersion>
+  </PropertyGroup>
+  <ItemGroup Label="Runtime">
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="$(ExtensionsHttpVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Abstractions" Version="$(ExtensionsCachingVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="$(ExtensionsCachingVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.StackExchangeRedis" Version="$(ExtensionsCachingVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="$(AspNetCoreVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Persistence">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(EfCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(EfCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfCoreVersion)" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="$(NpgsqlEfCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="$(AspNetCoreVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Logging and telemetry">
+    <PackageVersion Include="Serilog" Version="$(SerilogVersion)" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="$(SerilogAspNetCoreVersion)" />
+    <PackageVersion Include="Serilog.Sinks.Console" Version="$(SerilogSinksConsoleVersion)" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="$(SerilogSinksFileVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="$(ExtensionsHttpVersion)" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.19.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.19.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="$(OpenTelemetryVersion)" />
+    <PackageVersion Include="prometheus-net.AspNetCore" Version="$(PrometheusAspNetCoreVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Application">
+    <PackageVersion Include="MediatR" Version="$(MediatRVersion)" />
+    <PackageVersion Include="FluentValidation" Version="$(FluentValidationVersion)" />
+    <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="$(FluentValidationVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="$(AspNetCoreVersion)" />
+    <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="$(IdentityModelVersion)" />
+    <PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="$(IdentityModelVersion)" />
+    <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="$(Argon2Version)" />
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="$(BouncyCastleVersion)" />
+  </ItemGroup>
+  <ItemGroup Label="Launcher">
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Diagnostics" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.ReactiveUI" Version="11.3.9" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.12" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.12" />
+  </ItemGroup>
+  <ItemGroup Label="Tests">
+    <PackageVersion Include="xunit.v3" Version="$(XunitVersion)" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="$(MicrosoftNetTestingVersion)" />
+    <PackageVersion Include="FluentAssertions" Version="$(FluentAssertionsVersion)" />
+    <PackageVersion Include="NSubstitute" Version="$(NSubstituteVersion)" />
+    <PackageVersion Include="Respawn" Version="$(RespawnVersion)" />
+    <PackageVersion Include="Bogus" Version="$(BogusVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(AspNetCoreVersion)" />
+  </ItemGroup>
+</Project>

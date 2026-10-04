@@ -1,0 +1,56 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <!--
+    Directory.Build.props is imported *before* the project body, so IsTestProject
+    declared in a .csproj is not visible yet. Test projects live under /tests by
+    convention (ARCHITECTURE.md §16), so that is what we key off. A test project
+    added outside /tests would silently get production rules - which fails loudly
+    on the first underscore in a test name, not silently.
+  -->
+  <PropertyGroup>
+    <IsTestProject Condition="'$(IsTestProject)' == '' AND $(MSBuildProjectDirectory.Contains('/tests'))">true</IsTestProject>
+  </PropertyGroup>
+
+  <!--
+    Warnings are errors everywhere EXCEPT test projects, where xUnit analyzers
+    and intentionally-ignored-result patterns are common and would otherwise
+    block the very feedback loop we need.
+  -->
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    CA1707 (no underscores in identifiers) protects the public API surface. A test
+    method is not API, and a name like
+    `Loader_parsing_covers_known_and_unknown` documents itself in a way that
+    `LoaderParsingCoversKnownAndUnknown` does not - the test name *is* the spec.
+    CA1826 (LINQ over indexable collections) exists to protect a hot loop; a test
+    that runs once per build is not one, and `.FirstOrDefault()` states the
+    intent better than an index-and-count dance.
+    Both suppressed for test projects only, never for shipping code.
+  -->
+  <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+    <NoWarn>$(NoWarn);CA1707;CA1826</NoWarn>
+  </PropertyGroup>
+
+</Project>

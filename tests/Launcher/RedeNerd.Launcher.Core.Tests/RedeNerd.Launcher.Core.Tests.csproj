@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>RedeNerd.Launcher.Core.Tests</RootNamespace>
+    <IsTestProject>true</IsTestProject>
+    <!--
+      xunit.v3 entrega o proprio runner do Microsoft.Testing.Platform. A ponte
+      VSTest (Microsoft.NET.Test.Sdk + xunit.runner.visualstudio) fica de fora:
+      no .NET 10 ela faz o `dotnet test` falhar em vez de degradar, e cada
+      assembly de teste roda como executavel (ver scripts/test.sh).
+    -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\apps\launcher\RedeNerd.Launcher.Core\RedeNerd.Launcher.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="FluentAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>
