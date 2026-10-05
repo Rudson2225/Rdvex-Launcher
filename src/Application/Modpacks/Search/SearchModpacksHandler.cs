@@ -64,6 +64,9 @@ public sealed class SearchModpacksHandler(
             return SearchModpacksResponse.Empty;
         }
 
+        var requestedPage = Math.Max(0, request.Page);
+        var requestedPageSize = Math.Clamp(request.PageSize, 1, 100);
+
         var providerRequest = new ModpackSearchRequest
         {
             Query = request.Query,
@@ -72,8 +75,8 @@ public sealed class SearchModpacksHandler(
             Loaders = request.Loaders.Select(ModpackLoaders.Parse).ToList(),
             Categories = request.Categories,
             SortOrder = ParseSort(request.Sort),
-            Page = Math.Max(0, request.Page),
-            PageSize = Math.Clamp(request.PageSize, 1, 100),
+            Page = 0,
+            PageSize = 1000,
         };
 
         var tasks = providers.Select(p => SearchOneAsync(p, providerRequest, cancellationToken)).ToList();
@@ -105,15 +108,15 @@ public sealed class SearchModpacksHandler(
         var totalHits = sourceOutcomes.Sum(static s => s.TotalHits);
         var anyOk = sourceOutcomes.Any(static s => s.Status is SearchSourceStatus.Ok or SearchSourceStatus.Empty);
 
-        var page = items.Skip(providerRequest.Offset).Take(providerRequest.PageSize).ToList();
+        var page = items.Skip(requestedPage * requestedPageSize).Take(requestedPageSize).ToList();
 
         return new SearchModpacksResponse
         {
             Items = page,
             TotalHits = totalHits,
-            Page = providerRequest.Page,
-            PageSize = providerRequest.PageSize,
-            HasMore = (long)(providerRequest.Page + 1) * providerRequest.PageSize < totalHits,
+            Page = requestedPage,
+            PageSize = requestedPageSize,
+            HasMore = (long)(requestedPage + 1) * requestedPageSize < totalHits,
             Sources = sourceOutcomes.ToArray(),
             HasAnySource = anyOk,
         };
