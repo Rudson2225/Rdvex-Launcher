@@ -20,6 +20,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ## Phase Details
 
 ### Phase 1: API Catalogue Endpoints
+
 **Goal**: Backend exposes SearchModpacks, GetModpack, GetVersions, GetManifest endpoints using existing provider infrastructure (NetworkProvider, CurseForgeProvider, ProviderExecutor) with canonical domain types — no provider vocabulary leaks into API contracts
 **Depends on**: Nothing (first phase)
 **Requirements**: CAT-01, CAT-02, CAT-03, CAT-04, CAT-05, CAT-06
@@ -30,14 +31,16 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. GET /api/modpacks/{id}/versions/{versionId}/manifest returns LauncherManifest-compatible JSON
   5. All endpoints use existing provider infrastructure (NetworkProvider, CurseForgeProvider, ProviderExecutor)
   6. No provider vocabulary leaks into API contracts
-**Plans**: 3 plans
+
+**Plans**: 1/3 plans executed
 
 Plans:
-- [ ] 01-01: Implement SearchModpacks endpoint with merged provider results
+- [x] 01-01: Implement SearchModpacks endpoint with merged provider results
 - [ ] 01-02: Implement GetModpack, GetVersions, GetManifest endpoints
 - [ ] 01-03: Verify canonical types, no provider leakage, integration test with Network provider
 
 ### Phase 2: Real ILauncherApi + LauncherCore Integration
+
 **Goal**: Launcher.Core can fetch catalogue and manifests from backend via real HTTP implementation (HttpLauncherApi), with LauncherCore.Options.Api wired to real implementation instead of NullLauncherApi
 **Depends on**: Phase 1
 **Requirements**: CORE-01, CORE-02, CORE-03, CORE-04
@@ -47,6 +50,7 @@ Plans:
   3. FetchManifestAsync returns LauncherManifest that InstanceInstaller accepts
   4. ModpackVersion from backend converted to LauncherManifest with correct paths, hashes, URLs, sizes
   5. Integration test: LauncherCore.FetchManifestAsync → InstanceInstaller.InstallAsync works
+
 **Plans**: 3 plans
 
 Plans:
@@ -55,6 +59,7 @@ Plans:
 - [ ] 02-03: Implement ModpackVersion → LauncherManifest conversion; integration test with InstanceInstaller
 
 ### Phase 3: LauncherCore LaunchService + ProcessManager
+
 **Goal**: Launcher.Core can launch Minecraft locally using JavaRuntimeSelector and ProcessManager abstractions, with ProcessManager registered in LauncherCore options
 **Depends on**: Phase 2
 **Requirements**: LAUNCH-01, LAUNCH-02, LAUNCH-03, LAUNCH-04, LAUNCH-05, LAUNCH-06, LAUNCH-07
@@ -66,6 +71,7 @@ Plans:
   5. LaunchService starts JVM via ProcessManager with correct arguments and working directory
   6. ProcessManager registered in LauncherCore options (uncomment in Program.cs)
   7. Unit test: LaunchService.LaunchAsync returns InstanceLaunchResult with PID
+
 **Plans**: 3 plans
 
 Plans:
@@ -74,6 +80,7 @@ Plans:
 - [ ] 03-03: Register ProcessManager in LauncherCore options; unit test LaunchAsync returns PID
 
 ### Phase 4: Desktop UI Integration + End-to-End Test
+
 **Goal**: Desktop Avalonia UI drives full flow via LauncherCore; real modpack installs and launches end-to-end
 **Depends on**: Phase 3
 **Requirements**: UI-01, UI-02, UI-03, UI-04, UI-05, E2E-01, E2E-02, E2E-03, E2E-04, E2E-05
@@ -86,6 +93,7 @@ Plans:
   6. Installed instance verifies clean (InstanceVerifier.IsHealthy = true)
   7. Installed instance launches Minecraft (PID returned, process stays alive)
   8. Saves/ preserved across operations; rollback works on failure
+
 **Plans**: 4 plans
 **UI hint**: yes
 
@@ -102,7 +110,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. API Catalogue Endpoints | 0/3 | Not started | - |
+| 1. API Catalogue Endpoints | 1/3 | In Progress|  |
 | 2. Real ILauncherApi + LauncherCore Integration | 0/3 | Not started | - |
 | 3. LauncherCore LaunchService + ProcessManager | 0/3 | Not started | - |
 | 4. Desktop UI Integration + End-to-End Test | 0/4 | Not started | - |

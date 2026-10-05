@@ -7,12 +7,12 @@
 
 ### API Catalogue
 
-- [ ] **CAT-01**: User can search modpacks via GET /api/modpacks/search with query, version, loader filters
+- [x] **CAT-01**: User can search modpacks via GET /api/modpacks/search with query, version, loader filters
 - [ ] **CAT-02**: User can get modpack detail via GET /api/modpacks/{modpackId}
 - [ ] **CAT-03**: User can list versions via GET /api/modpacks/{modpackId}/versions
 - [ ] **CAT-04**: User can get version manifest via GET /api/modpacks/{modpackId}/versions/{versionId}/manifest
-- [ ] **CAT-05**: Search returns results from both Network and CurseForge providers (when configured)
-- [ ] **CAT-06**: API responses use canonical domain types (ModpackProject, ModpackVersion, ModpackFile) — no provider leakage
+- [x] **CAT-05**: Search returns results from both Network and CurseForge providers (when configured)
+- [x] **CAT-06**: API responses use canonical domain types (ModpackProject, ModpackVersion, ModpackFile) — no provider leakage
 
 ### Launcher Core Integration
 
@@ -83,12 +83,12 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CAT-01 | Phase 1 | Pending |
+| CAT-01 | Phase 1 | Complete |
 | CAT-02 | Phase 1 | Pending |
 | CAT-03 | Phase 1 | Pending |
 | CAT-04 | Phase 1 | Pending |
-| CAT-05 | Phase 1 | Pending |
-| CAT-06 | Phase 1 | Pending |
+| CAT-05 | Phase 1 | Complete |
+| CAT-06 | Phase 1 | Complete |
 | CORE-01 | Phase 2 | Pending |
 | CORE-02 | Phase 2 | Pending |
 | CORE-03 | Phase 2 | Pending |

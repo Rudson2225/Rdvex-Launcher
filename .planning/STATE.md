@@ -2,17 +2,17 @@
 gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: API Catalogue Endpoints
-status: planning
-stopped_at: Phase 1 context gathered
-last_updated: "2026-10-05T00:56:25.588Z"
+status: executing
+stopped_at: Completed 01-api-catalogue-endpoints-01-PLAN.md
+last_updated: "2026-10-05T02:46:16.270Z"
 last_activity: 2026-10-04
-last_activity_desc: Roadmap created from requirements
-state_head: 247cda22c0d3239f30e634def0eecd30935981f2
+last_activity_desc: Phase 1 execution started
+state_head: b9cfc518f3ec9e36da92505612dd20635ff046d3
 progress:
   total_phases: 4
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 3
+  completed_plans: 1
   percent: 0
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-04)
 
 **Core value:** A working end-to-end flow: catalogue → select modpack → get manifest → resolve dependencies → download → install → verify → launch Minecraft — using existing components without reimplementation.
-**Current focus:** Phase 1: API Catalogue Endpoints
+**Current focus:** Phase 1 — API Catalogue Endpoints
 
 ## Current Position
 
-Phase: 1 of 4 (API Catalogue Endpoints)
-Plan: 0 of 3 in current phase
-Status: Ready to plan
-Last activity: 2026-10-04 — Roadmap created from requirements
+Phase: 1 (API Catalogue Endpoints) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-10-04 — Phase 1 execution started
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -52,6 +52,11 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: N/A
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 01-api-catalogue-endpoints P01 | 68min | 3 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -64,6 +69,11 @@ Recent decisions affecting current work:
 - [Initialization]: Real ILauncherApi as HTTP client to backend — backend has provider infrastructure
 - [Initialization]: Four-phase MVP structure — vertical slices delivering end-to-end capability incrementally
 - [Initialization]: No CurseForge API key requirement for v1 — Network provider works without credentials
+- [Phase 01-api-catalogue-endpoints]: Used existing SearchModpacksHandler directly in controller (no new DTOs per D-02, HC-01)
+- [Phase 01-api-catalogue-endpoints]: Endpoint is public/anonymous (no [Authorize] per D-05, HC-04)
+- [Phase 01-api-catalogue-endpoints]: Response returns SearchModpacksResponse directly with sources[] array for provider failure isolation (D-06)
+- [Phase 01-api-catalogue-endpoints]: Fixed handler double-pagination bug: now fetches all provider results and paginates once (Rule 1 auto-fix)
+- [Phase 01-api-catalogue-endpoints]: Added JsonStringEnumConverter to controller JSON options for canonical enum serialization (ModpackLoader, ModpackSource, SearchSourceStatus)
 
 ### Pending Todos
 
@@ -83,6 +93,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-10-05T00:56:25.556Z
-Stopped at: Phase 1 context gathered
-Resume file: /mnt/ssd-extra/projetos/03. Rede Nerd/.planning/phases/01-api-catalogue-endpoints/01-CONTEXT.md
+Last session: 2026-10-05T02:46:16.216Z
+Stopped at: Completed 01-api-catalogue-endpoints-01-PLAN.md
+Resume file: None
