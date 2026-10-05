@@ -32,11 +32,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   5. All endpoints use existing provider infrastructure (NetworkProvider, CurseForgeProvider, ProviderExecutor)
   6. No provider vocabulary leaks into API contracts
 
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 
 Plans:
 - [x] 01-01: Implement SearchModpacks endpoint with merged provider results
-- [ ] 01-02: Implement GetModpack, GetVersions, GetManifest endpoints
+- [x] 01-02: Implement GetModpack, GetVersions, GetManifest endpoints
 - [ ] 01-03: Verify canonical types, no provider leakage, integration test with Network provider
 
 ### Phase 2: Real ILauncherApi + LauncherCore Integration
@@ -110,7 +110,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. API Catalogue Endpoints | 1/3 | In Progress|  |
+| 1. API Catalogue Endpoints | 2/3 | In Progress|  |
 | 2. Real ILauncherApi + LauncherCore Integration | 0/3 | Not started | - |
 | 3. LauncherCore LaunchService + ProcessManager | 0/3 | Not started | - |
 | 4. Desktop UI Integration + End-to-End Test | 0/4 | Not started | - |

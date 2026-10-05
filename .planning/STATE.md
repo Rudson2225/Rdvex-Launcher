@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 1
 current_phase_name: API Catalogue Endpoints
 status: executing
-stopped_at: Completed 01-api-catalogue-endpoints-01-PLAN.md
-last_updated: "2026-10-05T02:46:16.270Z"
-last_activity: 2026-10-04
-last_activity_desc: Phase 1 execution started
+stopped_at: Completed 01-api-catalogue-endpoints-02-SUMMARY.md
+last_updated: "2026-10-05T03:31:16Z"
+last_activity: 2026-10-05
+last_activity_desc: Phase 1 Plan 02 executed - GetModpack, GetVersions, GetManifest + ManifestConversion
 state_head: b9cfc518f3ec9e36da92505612dd20635ff046d3
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
-  percent: 0
+  completed_plans: 2
+  percent: 33
 ---
 
 # Project State
@@ -28,28 +28,28 @@ See: .planning/PROJECT.md (updated 2026-10-04)
 ## Current Position
 
 Phase: 1 (API Catalogue Endpoints) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
-Last activity: 2026-10-04 — Phase 1 execution started
+Last activity: 2026-10-05 — Phase 1 Plan 02 completed
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 0
-- Average duration: 0 min
-- Total execution time: 0.0 hours
+- Total plans completed: 2
+- Average duration: 56 min
+- Total execution time: 1.9 hours
 
 **By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 1 | 2/3 | 113 min | 56 min |
 
 **Recent Trend:**
-- Last 5 plans: N/A
-- Trend: N/A
+- Last 5 plans: P01 (68min), P02 (45min)
+- Trend: Stable
 
 *Updated after each plan completion*
 **Per-Plan Metrics:**
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | Phase 01-api-catalogue-endpoints P01 | 68min | 3 tasks | 4 files |
+| Phase 01-api-catalogue-endpoints P02 | 45min | 3 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -74,6 +75,12 @@ Recent decisions affecting current work:
 - [Phase 01-api-catalogue-endpoints]: Response returns SearchModpacksResponse directly with sources[] array for provider failure isolation (D-06)
 - [Phase 01-api-catalogue-endpoints]: Fixed handler double-pagination bug: now fetches all provider results and paginates once (Rule 1 auto-fix)
 - [Phase 01-api-catalogue-endpoints]: Added JsonStringEnumConverter to controller JSON options for canonical enum serialization (ModpackLoader, ModpackSource, SearchSourceStatus)
+- [Phase 01-api-catalogue-endpoints P02]: No DTOs for GetModpack/GetVersions/GetManifest - return canonical domain types directly (D-02, HC-01)
+- [Phase 01-api-catalogue-endpoints P02]: Endpoints are public/anonymous - no [Authorize] (D-05, HC-04)
+- [Phase 01-api-catalogue-endpoints P02]: ManifestConversion lives in Launcher.Core.Application.Manifests because it produces Launcher.Core domain type
+- [Phase 01-api-catalogue-endpoints P02]: InstanceId uses cat- prefix to distinguish catalogue instances from user-created instances (D-08, D-09)
+- [Phase 01-api-catalogue-endpoints P02]: Dependencies excluded from manifest - resolved at install time by download engine (D-15)
+- [Phase 01-api-catalogue-endpoints P02]: ContentHash computed deterministically via ManifestService.ComputeContentHash() (D-16)
 
 ### Pending Todos
 
@@ -93,6 +100,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-10-05T02:46:16.216Z
-Stopped at: Completed 01-api-catalogue-endpoints-01-PLAN.md
+Last session: 2026-10-05T03:31:16Z
+Stopped at: Completed 01-api-catalogue-endpoints-02-SUMMARY.md
 Resume file: None
