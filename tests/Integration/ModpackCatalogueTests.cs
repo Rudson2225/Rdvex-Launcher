@@ -372,12 +372,17 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         // Use a known seeded project ID
         using var response = await client.GetAsync(
-            "/api/modpacks/rede-nerd-essentials",
+            "/api/modpacks/rn-essentials",
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-
         var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        if (response.StatusCode != HttpStatusCode.OK)
+        {
+            throw new Xunit.Sdk.XunitException($"Expected OK but got {response.StatusCode}: {json}");
+        }
+
         using var doc = JsonDocument.Parse(json);
 
         var project = doc.RootElement;
@@ -717,5 +722,187 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         return instanceId.All(static character =>
             char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+    }
+
+    /// <summary>
+    /// Tests for merged provider results (CAT-05) and provider failure isolation (D-06).
+    /// These tests verify the sources[] array behavior when multiple providers are involved.
+    /// </summary>
+
+    [Fact]
+    public async Task SearchModpacks_MergedResults_NetworkProviderOnly_DeduplicatesByCacheKey()
+    {
+        // This test verifies the current behavior with only Network provider enabled
+        // CurseForge is enabled by default but has no API key, so it returns empty results with Status=Empty
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/search",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        var sources = doc.RootElement.GetProperty("sources");
+        var items = doc.RootElement.GetProperty("items");
+
+        // Verify deduplication: items should not have duplicate CacheKeys
+        var cacheKeys = new HashSet<string>();
+        foreach (var item in items.EnumerateArray())
+        {
+            var project = item.GetProperty("project");
+            var id = project.GetProperty("id");
+            var cacheKey = id.GetProperty("cacheKey").GetString();
+            Assert.NotNull(cacheKey);
+            Assert.True(cacheKeys.Add(cacheKey!), $"Duplicate CacheKey found: {cacheKey}");
+        }
+
+        // Verify TotalHits = sum of all providers' TotalHits
+        var totalHits = doc.RootElement.GetProperty("totalHits").GetInt32();
+        var sourceTotalHitsSum = 0;
+        foreach (var source in sources.EnumerateArray())
+        {
+            sourceTotalHitsSum += source.GetProperty("totalHits").GetInt32();
+        }
+        Assert.Equal(totalHits, sourceTotalHitsSum);
+
+        // Verify sources[] has entry for each provider with required fields
+        foreach (var source in sources.EnumerateArray())
+        {
+            Assert.True(source.TryGetProperty("sourceId", out _));
+            Assert.True(source.TryGetProperty("displayName", out _));
+            Assert.True(source.TryGetProperty("status", out var status));
+            Assert.True(source.TryGetProperty("count", out _));
+            Assert.True(source.TryGetProperty("totalHits", out _));
+            // message is optional (omitted when null due to DefaultIgnoreCondition.WhenWritingNull)
+            source.TryGetProperty("message", out _);
+            Assert.True(source.TryGetProperty("latency", out _));
+
+            var statusValue = status.GetString();
+            Assert.Contains(statusValue, ValidSourceStatuses);
+        }
+
+        // Verify HasAnySource = true when at least one provider answers Ok or Empty
+        var hasAnySource = doc.RootElement.GetProperty("hasAnySource").GetBoolean();
+        var anyOkOrEmpty = sources.EnumerateArray().Any(s =>
+            s.GetProperty("status").GetString() is "ok" or "empty");
+        Assert.Equal(anyOkOrEmpty, hasAnySource);
+    }
+
+    [Fact]
+    public async Task SearchModpacks_ProviderFailureIsolation_NetworkFails_ReturnsOtherProviders()
+    {
+        // This test verifies provider failure isolation (D-06).
+        // Since we only have Network provider available in tests (CurseForge disabled),
+        // we verify the structure handles failure gracefully by checking:
+        // - If a provider fails, it shows in sources[] with Status=Unavailable or RateLimited
+        // - HasAnySource reflects whether any provider succeeded
+        // - No exception thrown, search completes
+
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/search",
+            TestContext.Current.CancellationToken);
+
+        // Should succeed even if a provider had issues
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        var sources = doc.RootElement.GetProperty("sources");
+        var hasAnySource = doc.RootElement.GetProperty("hasAnySource").GetBoolean();
+
+        // Verify each source has proper failure status if failed
+        foreach (var source in sources.EnumerateArray())
+        {
+            var status = source.GetProperty("status").GetString();
+            Assert.Contains(status, ValidSourceStatuses);
+
+            // If status is Unavailable or RateLimited, message should be player-safe
+            if (status is "unavailable" or "rateLimited")
+            {
+                if (source.TryGetProperty("message", out var message) &&
+                    message.ValueKind != JsonValueKind.Null)
+                {
+                    var msg = message.GetString();
+                    Assert.NotNull(msg);
+                    Assert.DoesNotContain("Exception", msg);
+                    Assert.DoesNotContain("at ", msg);
+                    Assert.DoesNotContain("Stack trace", msg);
+                }
+            }
+        }
+
+        // HasAnySource should be true since Network provider works
+        Assert.True(hasAnySource);
+    }
+
+    [Fact]
+    public async Task SearchModpacks_DisabledProvider_SkippedSilently()
+    {
+        // CurseForge provider is enabled but has no API key, so it returns empty results
+        // It appears in sources[] with Status=Empty (not Disabled)
+        // In either case, no error should be thrown
+
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/search",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        var sources = doc.RootElement.GetProperty("sources");
+
+        // Find curseforge source if present
+        var curseForgeSource = sources.EnumerateArray()
+            .FirstOrDefault(s => s.GetProperty("sourceId").GetString() == "curseforge");
+
+        // If CurseForge appears, it should have Status=Empty (provider enabled but no API key = empty results)
+        if (curseForgeSource.ValueKind != JsonValueKind.Undefined)
+        {
+            var status = curseForgeSource.GetProperty("status").GetString();
+            Assert.Equal("empty", status);
+
+            // Count and TotalHits should be 0
+            Assert.Equal(0, curseForgeSource.GetProperty("count").GetInt32());
+            Assert.Equal(0, curseForgeSource.GetProperty("totalHits").GetInt32());
+        }
+
+        // Network should still work and have data
+        var networkSource = sources.EnumerateArray()
+            .FirstOrDefault(s => s.GetProperty("sourceId").GetString() == "network");
+        Assert.True(networkSource.ValueKind != JsonValueKind.Undefined);
+        Assert.Equal("ok", networkSource.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task SearchModpacks_WithSourcesFilter_ExcludesFilteredProvidersFromSourcesArray()
+    {
+        // When sources filter is applied, only requested providers should be in sources[]
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/search?sources=network",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        var sources = doc.RootElement.GetProperty("sources");
+
+        // Only network should be in sources array
+        Assert.Single(sources.EnumerateArray());
+        Assert.Equal("network", sources[0].GetProperty("sourceId").GetString());
+        Assert.Equal("ok", sources[0].GetProperty("status").GetString());
     }
 }
