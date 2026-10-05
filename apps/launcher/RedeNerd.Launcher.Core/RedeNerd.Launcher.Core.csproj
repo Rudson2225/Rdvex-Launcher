@@ -9,16 +9,10 @@
       plataforma entra por IPlatform/IFileSystem/IProcessManager/IJavaManager.
     </Description>
     <IsPackable>false</IsPackable>
-
-    <!--
-      Zero PackageReferences, de proposito e por regra (ARCHITECTURE-LAUNCHER.md §2).
-      System.Text.Json, System.Net.Http e System.Threading.Channels sao parte do
-      shared framework em net10.0. Uma dependencia de NuGet aqui viraria uma
-      dependencia de todo host futuro (desktop, Android, sidecar Electron).
-      Um projeto de biblioteca sem pacotes tambem nao consegue "fugir" para uma
-      API de plataforma por acidente: qualquer coisa fora do BCL passaria a ser
-      visivel no build como referencia nao resolvida.
-    -->
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Domain\RedeNerd.Domain.csproj" />
+  </ItemGroup>
 
 </Project>
