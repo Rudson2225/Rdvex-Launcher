@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Application\RedeNerd.Application.csproj" />
     <ProjectReference Include="..\Infrastructure\RedeNerd.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\apps\launcher\RedeNerd.Launcher.Core\RedeNerd.Launcher.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
