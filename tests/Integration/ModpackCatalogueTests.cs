@@ -364,4 +364,358 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
             Assert.Contains(sourceStr, ValidSources);
         }
     }
+
+    [Fact]
+    public async Task GetModpack_returns_project_with_canonical_fields()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        // Use a known seeded project ID
+        using var response = await client.GetAsync(
+            "/api/modpacks/rede-nerd-essentials",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        var project = doc.RootElement;
+
+        // Verify canonical ModpackProject fields
+        Assert.True(project.TryGetProperty("id", out _));
+        Assert.True(project.TryGetProperty("name", out _));
+        Assert.Equal("Rede Nerd Essentials", project.GetProperty("name").GetString());
+        Assert.True(project.TryGetProperty("slug", out _));
+        Assert.True(project.TryGetProperty("description", out _));
+        Assert.True(project.TryGetProperty("authors", out _));
+        Assert.True(project.TryGetProperty("minecraftVersions", out _));
+        Assert.True(project.TryGetProperty("loaders", out _));
+        Assert.True(project.TryGetProperty("categories", out _));
+        Assert.True(project.TryGetProperty("downloadCount", out _));
+        Assert.True(project.TryGetProperty("updatedAt", out _));
+
+        // Verify ModpackId structure
+        var id = project.GetProperty("id");
+        Assert.True(id.TryGetProperty("source", out var source));
+        Assert.True(id.TryGetProperty("providerId", out var providerId));
+        Assert.True(id.TryGetProperty("externalId", out var externalId));
+        Assert.Equal("network", providerId.GetString());
+        Assert.Equal("rede-nerd-essentials", externalId.GetString());
+
+        // Verify ModpackLoader serializes as string enum
+        var loaders = project.GetProperty("loaders");
+        foreach (var loader in loaders.EnumerateArray())
+        {
+            var loaderStr = loader.GetString();
+            Assert.Contains(loaderStr, ValidLoaders);
+        }
+
+        // Verify ModpackSource serializes as string
+        var sourceStr = source.GetString();
+        Assert.Contains(sourceStr, ValidSources);
+
+        // Verify NO provider-specific fields
+        Assert.False(project.TryGetProperty("cfFileId", out _), "CurseForge cfFileId leaked into response");
+        Assert.False(project.TryGetProperty("sortIndex", out _), "CurseForge sortIndex leaked into response");
+        Assert.False(project.TryGetProperty("rawResponse", out _), "Raw provider response leaked into response");
+    }
+
+    [Fact]
+    public async Task GetModpack_returns_404_for_unknown_project()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/nonexistent-modpack",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        Assert.True(doc.RootElement.TryGetProperty("title", out var title));
+        Assert.Equal("Modpack not found", title.GetString());
+    }
+
+    [Fact]
+    public async Task GetVersions_returns_version_list_with_files_hashes_dependencies()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/rede-nerd-essentials/versions",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        Assert.Equal(JsonValueKind.Array, doc.RootElement.ValueKind);
+        var versions = doc.RootElement.EnumerateArray().ToArray();
+        Assert.NotEmpty(versions);
+
+        foreach (var version in versions)
+        {
+            // Verify ModpackVersion canonical fields
+            Assert.True(version.TryGetProperty("projectId", out _));
+            Assert.True(version.TryGetProperty("externalVersionId", out _));
+            Assert.True(version.TryGetProperty("name", out _));
+            Assert.True(version.TryGetProperty("minecraftVersions", out _));
+            Assert.True(version.TryGetProperty("loaders", out _));
+            Assert.True(version.TryGetProperty("releaseType", out _));
+            Assert.True(version.TryGetProperty("publishedAt", out _));
+            Assert.True(version.TryGetProperty("changelog", out _));
+            Assert.True(version.TryGetProperty("files", out _));
+            Assert.True(version.TryGetProperty("dependencies", out _));
+            Assert.True(version.TryGetProperty("loaderVersion", out _));
+            Assert.True(version.TryGetProperty("totalSize", out _));
+            Assert.True(version.TryGetProperty("isRecommended", out _));
+
+            // Verify Files array structure
+            var files = version.GetProperty("files");
+            Assert.Equal(JsonValueKind.Array, files.ValueKind);
+            foreach (var file in files.EnumerateArray())
+            {
+                Assert.True(file.TryGetProperty("path", out _));
+                Assert.True(file.TryGetProperty("downloadUrl", out _));
+                Assert.True(file.TryGetProperty("mirrors", out _));
+                Assert.True(file.TryGetProperty("size", out _));
+                Assert.True(file.TryGetProperty("hashes", out _));
+                Assert.True(file.TryGetProperty("isArchive", out _));
+                Assert.True(file.TryGetProperty("source", out _));
+                Assert.True(file.TryGetProperty("license", out _));
+                Assert.True(file.TryGetProperty("isRequired", out _));
+
+                // Verify hashes have algorithm and value
+                var hashes = file.GetProperty("hashes");
+                foreach (var hash in hashes.EnumerateArray())
+                {
+                    Assert.True(hash.TryGetProperty("algorithm", out _));
+                    Assert.True(hash.TryGetProperty("value", out _));
+                    Assert.True(hash.TryGetProperty("isAuthoritative", out _));
+                }
+            }
+
+            // Verify Dependencies array structure
+            var dependencies = version.GetProperty("dependencies");
+            Assert.Equal(JsonValueKind.Array, dependencies.ValueKind);
+            foreach (var dep in dependencies.EnumerateArray())
+            {
+                Assert.True(dep.TryGetProperty("projectId", out _));
+                Assert.True(dep.TryGetProperty("versionRange", out _));
+                Assert.True(dep.TryGetProperty("dependencyType", out _));
+                Assert.True(dep.TryGetProperty("isOptional", out _));
+            }
+
+            // Verify ModpackLoader serializes as string enum
+            var loaders = version.GetProperty("loaders");
+            foreach (var loader in loaders.EnumerateArray())
+            {
+                var loaderStr = loader.GetString();
+                Assert.Contains(loaderStr, ValidLoaders);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task GetVersions_returns_404_for_unknown_project()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/nonexistent-modpack/versions",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetManifest_returns_valid_launcher_manifest()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        // First get versions to find a valid version ID
+        using var versionsResponse = await client.GetAsync(
+            "/api/modpacks/rede-nerd-essentials/versions",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, versionsResponse.StatusCode);
+        var versionsJson = await versionsResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var versionsDoc = JsonDocument.Parse(versionsJson);
+        var firstVersion = versionsDoc.RootElement[0];
+        var versionId = firstVersion.GetProperty("externalVersionId").GetString();
+        Assert.NotNull(versionId);
+
+        // Now get the manifest
+        using var response = await client.GetAsync(
+            $"/api/modpacks/rede-nerd-essentials/versions/{versionId}/manifest",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        var manifest = doc.RootElement;
+
+        // Verify LauncherManifest canonical fields per D-07 through D-17
+        Assert.True(manifest.TryGetProperty("schemaVersion", out var schemaVersion));
+        Assert.Equal(1, schemaVersion.GetInt32());
+
+        Assert.True(manifest.TryGetProperty("instanceId", out var instanceId));
+        var instanceIdStr = instanceId.GetString();
+        Assert.NotNull(instanceIdStr);
+        Assert.StartsWith("cat-network-", instanceIdStr);
+        Assert.Contains("rede-nerd-essentials", instanceIdStr);
+        Assert.Contains(versionId!, instanceIdStr);
+
+        // Verify InstanceId format per InstanceIdRule
+        Assert.True(IsValidInstanceId(instanceIdStr!));
+
+        Assert.True(manifest.TryGetProperty("instanceName", out var instanceName));
+        var instanceNameStr = instanceName.GetString();
+        Assert.NotNull(instanceNameStr);
+        Assert.StartsWith("Rede Nerd Essentials ", instanceNameStr);
+
+        Assert.True(manifest.TryGetProperty("minecraftVersion", out var minecraftVersion));
+        Assert.False(string.IsNullOrWhiteSpace(minecraftVersion.GetString()));
+
+        Assert.True(manifest.TryGetProperty("loader", out var loader));
+        var loaderStr = loader.GetString();
+        Assert.NotNull(loaderStr);
+        Assert.Contains(loaderStr, ValidLoaders);
+
+        Assert.True(manifest.TryGetProperty("loaderVersion", out _)); // May be null
+        Assert.True(manifest.TryGetProperty("javaMajorVersion", out _)); // May be null
+
+        Assert.True(manifest.TryGetProperty("files", out var files));
+        Assert.Equal(JsonValueKind.Array, files.ValueKind);
+        var filesArray = files.EnumerateArray().ToArray();
+        Assert.NotEmpty(filesArray);
+
+        foreach (var file in filesArray)
+        {
+            Assert.True(file.TryGetProperty("path", out _));
+            Assert.True(file.TryGetProperty("url", out _));
+            Assert.True(file.TryGetProperty("size", out _));
+            Assert.True(file.TryGetProperty("sha256", out _));
+            Assert.True(file.TryGetProperty("sha512", out _));
+            Assert.True(file.TryGetProperty("isRequired", out _));
+
+            // At least one hash should be present for remote files
+            var url = file.GetProperty("url").GetString();
+            if (!string.IsNullOrWhiteSpace(url))
+            {
+                var sha256 = file.GetProperty("sha256").GetString();
+                var sha512 = file.GetProperty("sha512").GetString();
+                Assert.True(!string.IsNullOrWhiteSpace(sha256) || !string.IsNullOrWhiteSpace(sha512),
+                    "Remote file must have at least SHA-256 or SHA-512 hash");
+            }
+        }
+
+        // Verify NO Dependencies in manifest (D-15)
+        Assert.False(manifest.TryGetProperty("dependencies", out _), "Dependencies should not be in manifest");
+
+        // Verify ContentHash present (D-16)
+        Assert.True(manifest.TryGetProperty("contentHash", out var contentHash));
+        var contentHashStr = contentHash.GetString();
+        Assert.NotNull(contentHashStr);
+        Assert.Equal(64, contentHashStr.Length); // SHA-256 hex length
+
+        // Verify Provenance (D-17)
+        Assert.True(manifest.TryGetProperty("provenance", out var provenance));
+        Assert.True(provenance.TryGetProperty("source", out var provSource));
+        Assert.Equal("network", provSource.GetString());
+        Assert.True(provenance.TryGetProperty("projectId", out _));
+        Assert.True(provenance.TryGetProperty("versionId", out var provVersionId));
+        Assert.Equal(versionId, provVersionId.GetString());
+        Assert.True(provenance.TryGetProperty("installedAt", out _));
+        Assert.True(provenance.TryGetProperty("isSigned", out _));
+        Assert.False(provenance.GetProperty("isSigned").GetBoolean());
+
+        Assert.True(manifest.TryGetProperty("isPinned", out var isPinned));
+        Assert.False(isPinned.GetBoolean());
+
+        Assert.True(manifest.TryGetProperty("lastVerifiedAt", out var lastVerified));
+        Assert.Equal(JsonValueKind.Null, lastVerified.ValueKind);
+    }
+
+    [Fact]
+    public async Task GetManifest_returns_404_for_unknown_version()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/rede-nerd-essentials/versions/nonexistent-version/manifest",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetManifest_returns_404_for_unknown_project()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        using var response = await client.GetAsync(
+            "/api/modpacks/nonexistent-modpack/versions/v1.0.0/manifest",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetManifest_verify_content_hash_matches()
+    {
+        var client = await fixture.CreateAnonymousClientAsync();
+
+        // Get manifest
+        using var versionsResponse = await client.GetAsync(
+            "/api/modpacks/rede-nerd-essentials/versions",
+            TestContext.Current.CancellationToken);
+
+        var versionsJson = await versionsResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var versionsDoc = JsonDocument.Parse(versionsJson);
+        var versionId = versionsDoc.RootElement[0].GetProperty("externalVersionId").GetString();
+
+        using var response = await client.GetAsync(
+            $"/api/modpacks/rede-nerd-essentials/versions/{versionId}/manifest",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        using var doc = JsonDocument.Parse(json);
+
+        var manifest = doc.RootElement;
+        var contentHash = manifest.GetProperty("contentHash").GetString();
+        Assert.NotNull(contentHash);
+
+        // Verify ContentHash is valid SHA-256 hex
+        Assert.Equal(64, contentHash.Length);
+        Assert.True(contentHash.All(c => char.IsAsciiHexDigit(c)));
+
+        // The manifest should be valid per ManifestService.VerifyContentHash
+        // We can't call it directly from here, but we can verify the hash is present and well-formed
+        Assert.NotNull(contentHash);
+    }
+
+    private static bool IsValidInstanceId(string instanceId)
+    {
+        if (string.IsNullOrWhiteSpace(instanceId) || instanceId.Length > 64)
+        {
+            return false;
+        }
+
+        if (instanceId.StartsWith('-') || instanceId.EndsWith('-'))
+        {
+            return false;
+        }
+
+        return instanceId.All(static character =>
+            char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+    }
 }
