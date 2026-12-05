@@ -80,23 +80,24 @@ public partial class MainWindowViewModel : ObservableObject
     {
         try
         {
-            if (string.IsNullOrWhiteSpace(_searchText))
+            if (string.IsNullOrWhiteSpace(SearchText))
             {
                 AddLog("Texto de busca vazio.");
                 return;
             }
 
-            _isSearching = true;
+            IsSearching = true;
             StatusMessage = "Consultando catálogo...";
 
-            var query = new ModpackSearchQuery { Text = _searchText };
-            var result = await _core.Api?.SearchModpacksAsync(query, CancellationToken.None);
+            var query = new ModpackSearchQuery { Text = SearchText };
+            var api = _core.Api;
+            var result = api is null ? null : await api.SearchModpacksAsync(query, CancellationToken.None);
 
             if (result == null)
             {
                 AddLog("API não configurada – não foi possível buscar modpacks.");
                 StatusMessage = "Erro";
-                _isSearching = false;
+                IsSearching = false;
                 return;
             }
 
@@ -110,7 +111,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         finally
         {
-            _isSearching = false;
+            IsSearching = false;
         }
     }
 
@@ -122,7 +123,8 @@ public partial class MainWindowViewModel : ObservableObject
         try
         {
             StatusMessage = "Carregando versões...";
-            var versions = await _core.Api?.GetVersionsAsync(item.Id, CancellationToken.None);
+            var api = _core.Api;
+            var versions = api is null ? null : await api.GetVersionsAsync(item.Id, CancellationToken.None);
 
             if (versions == null)
             {
@@ -179,6 +181,8 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (item == null) return;
 
+        ClearError();
+
         try
         {
             AddLog($"Iniciando reparo: {item.Name}");
@@ -202,7 +206,7 @@ public partial class MainWindowViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLog($"Erro no reparo: {ex.Message}");
+            SetError($"Erro no reparo: {ex.Message}");
         }
     }
 
@@ -210,6 +214,8 @@ public partial class MainWindowViewModel : ObservableObject
     private async Task InstallInstanceAsync(InstanceItem? item)
     {
         if (item == null) return;
+
+        ClearError();
 
         try
         {
@@ -234,7 +240,7 @@ public partial class MainWindowViewModel : ObservableObject
         {
             IsInstalling = false;
             InstallStatus = "Erro: " + ex.Message;
-            AddLog("Erro na instalacao: " + ex.Message);
+            SetError("Erro na instalação: " + ex.Message);
         }
     }
 
@@ -243,10 +249,12 @@ public partial class MainWindowViewModel : ObservableObject
     {
         if (item == null) return;
 
+        ClearError();
+
         try
         {
             IsLaunching = true;
-            OperationStatus = "Lancando: " + item.Name;
+            OperationStatus = "Lançando: " + item.Name;
             OperationProgress = 0;
             IsOperationRunning = true;
 
@@ -255,7 +263,8 @@ public partial class MainWindowViewModel : ObservableObject
                 InstanceId = item.Manifest.InstanceId,
                 InstanceName = item.Manifest.InstanceName,
                 Manifest = item.Manifest,
-                JavaPath = item.Manifest.JavaMajorVersion.HasValue ? item.Manifest.JavaMajorVersion.Value.ToString() : null,
+                // JavaPath espera o executável; a versão exigida já vem do manifest.
+                JavaPath = null,
                 AdditionalArguments = null,
                 MemoryMb = null,
             };
@@ -263,26 +272,29 @@ public partial class MainWindowViewModel : ObservableObject
             var launchResult = await _core.LaunchAsync(item.Manifest.InstanceId, launchContext, CancellationToken.None);
 
             IsLaunching = false;
-            OperationStatus = launchResult.ErrorCode is null ? "Lancamento OK (PID: " + launchResult.ProcessId.Value + ")" : "Erro: " + launchResult.ErrorCode;
             OperationProgress = 100;
             IsOperationRunning = false;
 
-            if (launchResult.ProcessId.HasValue)
+            if (launchResult.ErrorCode is null && launchResult.ProcessId is { } processId)
             {
-                AddLog("Lancamento bem-sucedido. PID: " + launchResult.ProcessId.Value);
+                OperationStatus = "Lançamento OK (PID: " + processId + ")";
+                AddLog("Lançamento bem-sucedido. PID: " + processId);
             }
             else
             {
-                AddLog("Lancamento falhou: " + launchResult.ErrorMessage);
+                OperationStatus = "Erro: " + launchResult.ErrorCode;
+                AddLog("Lançamento falhou: " + (launchResult.ErrorMessage ?? launchResult.ErrorCode?.ToString()));
             }
+
+            await RefreshRuntimeStatusesAsync();
         }
         catch (Exception ex)
         {
             IsLaunching = false;
-            OperationStatus = "Erro no lancamento: " + ex.Message;
+            OperationStatus = "Erro no lançamento: " + ex.Message;
             OperationProgress = 0;
             IsOperationRunning = false;
-            AddLog("Erro no lancamento: " + ex.Message);
+            SetError("Erro no lançamento: " + ex.Message);
         }
     }
 
@@ -298,7 +310,7 @@ public partial class MainWindowViewModel : ObservableObject
     }
         catch (Exception ex)
         {
-            AddLog($"Erro ao abrir pasta: {ex.Message}");
+            SetError($"Erro ao abrir pasta: {ex.Message}");
         }
     }
 
@@ -310,47 +322,6 @@ public partial class MainWindowViewModel : ObservableObject
         {
             LogMessages.RemoveAt(LogMessages.Count - 1);
         }
-    }
-
-    // Top-level partial class, NOT nested inside MainWindowViewModel
-    public partial class InstanceItem : ObservableObject
-    {
-        public InstanceItem(LauncherManifest manifest)
-        {
-            Manifest = manifest;
-            Name = manifest.InstanceName;
-            MinecraftVersion = manifest.MinecraftVersion;
-            Loader = manifest.Loader;
-            SizeBytes = manifest.TotalSize;
-            LastVerified = manifest.LastVerifiedAt;
-        }
-
-        public LauncherManifest Manifest { get; }
-
-        [ObservableProperty]
-        private string _name;
-
-        [ObservableProperty]
-        private string _minecraftVersion;
-
-        [ObservableProperty]
-        private string _loader;
-
-        [ObservableProperty]
-        private long _sizeBytes;
-
-        [ObservableProperty]
-        private DateTimeOffset? _lastVerified;
-
-        [ObservableProperty]
-        private bool _isHealthy;
-
-        [ObservableProperty]
-        private int _problemCount;
-
-        public string SizeFormatted => SizeBytes >= 1_000_000_000
-            ? $"{SizeBytes / 1_000_000_000.0:F1} GB"
-            : $"{SizeBytes / 1_000_000.0:F0} MB";
     }
 
     public record CatalogItem(string Id, string Name, string Description);
@@ -374,4 +345,47 @@ public partial class MainWindowViewModel : ObservableObject
             AddLog($"Erro ao carregar instâncias: {ex.Message}");
         }
     }
+}
+
+public partial class InstanceItem : ObservableObject
+{
+    public InstanceItem(LauncherManifest manifest)
+    {
+        Manifest = manifest;
+        Name = manifest.InstanceName;
+        MinecraftVersion = manifest.MinecraftVersion;
+        Loader = manifest.Loader;
+        SizeBytes = manifest.TotalSize;
+        LastVerified = manifest.LastVerifiedAt;
+    }
+
+    public LauncherManifest Manifest { get; }
+
+    [ObservableProperty]
+    private string _name;
+
+    [ObservableProperty]
+    private string _minecraftVersion;
+
+    [ObservableProperty]
+    private string _loader;
+
+    [ObservableProperty]
+    private long _sizeBytes;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HealthText))]
+    private DateTimeOffset? _lastVerified;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HealthText))]
+    private bool _isHealthy;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HealthText))]
+    private int _problemCount;
+
+    public string SizeFormatted => SizeBytes >= 1_000_000_000
+        ? $"{SizeBytes / 1_000_000_000.0:F1} GB"
+        : $"{SizeBytes / 1_000_000.0:F0} MB";
 }
