@@ -181,6 +181,9 @@ public sealed class LaunchService : ILaunchService, IDisposable
 
         var directories = _fileSystem
             .EnumerateDirectories(_paths.InstancesDirectory)
+            .Select(directory => Path.IsPathRooted(directory)
+                ? directory
+                : Path.Combine(_paths.InstancesDirectory, directory))
             .Where(static directory => !Path.GetFileName(directory).StartsWith('.'))
             .OrderBy(static directory => directory, StringComparer.Ordinal);
 
