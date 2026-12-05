@@ -11,6 +11,7 @@ using Rdvex.Launcher.Core.Abstractions;
 using Rdvex.Launcher.Core.Abstractions.Accounts;
 using Rdvex.Launcher.Core.Abstractions.Api;
 using Rdvex.Launcher.Core.Abstractions.Downloads;
+using Rdvex.Launcher.Core.Application.Instances;
 using Rdvex.Launcher.Core.Infrastructure.Downloads;
 using Rdvex.Launcher.Core.Infrastructure.Events;
 using Rdvex.Launcher.Core.Infrastructure.FileSystem;
@@ -114,5 +115,37 @@ internal sealed class Program
         // Registrar no container do Avalonia
         var provider = services.BuildServiceProvider();
         App.ServiceProvider = provider;
+
+        // Readota JVMs que sobreviveram a um launcher anterior. Em background:
+        // a janela nao espera IO de /proc nem leitura de locks para aparecer.
+        _ = ReconcileOrphanedInstancesAsync(provider);
+    }
+
+    private static async Task ReconcileOrphanedInstancesAsync(IServiceProvider provider)
+    {
+        var logger = provider.GetService<ILoggerFactory>()?.CreateLogger("LauncherStartup");
+
+        try
+        {
+            var core = provider.GetRequiredService<LauncherCore>();
+            var reconciliations = await core
+                .ReconcileOrphanedInstancesAsync(CancellationToken.None)
+                .ConfigureAwait(false);
+
+            if (reconciliations.Count == 0)
+            {
+                return;
+            }
+
+            var running = reconciliations.Count(static item => item.State == InstanceReconciliationState.Running);
+            logger?.LogInformation(
+                "Reconciliacao de instancias: {Running} readotada(s), {Other} lock(s) removido(s)/ignorado(s).",
+                running,
+                reconciliations.Count - running);
+        }
+        catch (Exception exception)
+        {
+            logger?.LogWarning(exception, "Falha ao reconciliar instancias orfas no startup.");
+        }
     }
 }

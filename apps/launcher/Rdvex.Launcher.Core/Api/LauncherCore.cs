@@ -172,6 +172,19 @@ public sealed class LauncherCore : IDisposable
         return _launchService.LaunchAsync(context, cancellationToken);
     }
 
+    /// <summary>
+    /// Reconciliacao de orfaos no startup: lock com PID vivo vira instancia
+    /// readotada (sem iniciar uma segunda JVM), PID morto e lock corrompido sao
+    /// removidos. Retorna um relatorio por lock encontrado.
+    /// </summary>
+    public Task<IReadOnlyList<InstanceReconciliation>> ReconcileOrphanedInstancesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (_launchService is null)
+            throw NotRegistered("launch");
+        return _launchService.ReconcileOrphanedInstancesAsync(cancellationToken);
+    }
+
     // ---------------------------------------------------------------- java
 
     public Task<IReadOnlyList<JavaRuntime>> ListJavaRuntimesAsync(CancellationToken cancellationToken = default) =>
@@ -218,6 +231,8 @@ public sealed class LauncherCore : IDisposable
 
     public void Dispose()
     {
+        // Fecha o launcher, nao o jogo: os handles sao soltos em modo detach.
+        _launchService?.Dispose();
         _ownedHttpClient?.Dispose();
         GC.SuppressFinalize(this);
     }

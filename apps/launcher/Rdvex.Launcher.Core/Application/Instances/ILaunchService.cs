@@ -47,4 +47,11 @@ public sealed record InstanceLaunchResult
 public interface ILaunchService
 {
     Task<InstanceLaunchResult> LaunchAsync(InstanceLaunchContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Le os <c>instance.lock</c> de todas as instancias e decide, por PID:
+    /// readotar o processo vivo (sem reiniciar a JVM), remover o lock de um PID
+    /// morto, remover um lock corrompido e recusar um PID reciclado.
+    /// </summary>
+    Task<IReadOnlyList<InstanceReconciliation>> ReconcileOrphanedInstancesAsync(CancellationToken cancellationToken = default);
 }
