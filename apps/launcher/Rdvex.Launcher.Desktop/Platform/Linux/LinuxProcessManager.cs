@@ -5,10 +5,10 @@ using System.IO;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
-using RedeNerd.Launcher.Core.Abstractions;
-using RedeNerd.Launcher.Core.Domain.Errors;
+using Rdvex.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Domain.Errors;
 
-namespace RedeNerd.Launcher.Desktop.Platform.Linux;
+namespace Rdvex.Launcher.Desktop.Platform.Linux;
 
 /// <summary>
 /// Implementação Linux de <see cref="IProcessManager"/>.
@@ -55,12 +55,14 @@ public sealed class LinuxProcessManager : IProcessManager
 
         var stdoutChannel = Channel.CreateUnbounded<string>();
         var stderrChannel = Channel.CreateUnbounded<string>();
+        var stdoutPump = Task.CompletedTask;
+        var stderrPump = Task.CompletedTask;
 
         if (request.RedirectStandardOutput)
         {
             // The pump lives as long as the child process, not as long as the request that
             // started it: cancelling the caller must not stop reading the output.
-            _ = Task.Run(async () =>
+            stdoutPump = Task.Run(async () =>
             {
                 try
                 {
@@ -83,7 +85,7 @@ public sealed class LinuxProcessManager : IProcessManager
 
         if (request.RedirectStandardError)
         {
-            _ = Task.Run(async () =>
+            stderrPump = Task.Run(async () =>
             {
                 try
                 {
@@ -104,7 +106,7 @@ public sealed class LinuxProcessManager : IProcessManager
             stderrChannel.Writer.Complete();
         }
 
-        var handle = new LinuxProcessHandle(process, stdoutChannel, stderrChannel);
+        var handle = new LinuxProcessHandle(process, stdoutChannel, stderrChannel, stdoutPump, stderrPump);
         return await Task.FromResult<IProcessHandle>(handle);
     }
 
@@ -113,12 +115,21 @@ public sealed class LinuxProcessManager : IProcessManager
         private readonly Process _process;
         private readonly ChannelReader<string> _stdout;
         private readonly ChannelReader<string> _stderr;
+        private readonly Task _stdoutPump;
+        private readonly Task _stderrPump;
 
-        public LinuxProcessHandle(Process process, ChannelReader<string> stdout, ChannelReader<string> stderr)
+        public LinuxProcessHandle(
+            Process process,
+            ChannelReader<string> stdout,
+            ChannelReader<string> stderr,
+            Task stdoutPump,
+            Task stderrPump)
         {
             _process = process;
             _stdout = stdout;
             _stderr = stderr;
+            _stdoutPump = stdoutPump;
+            _stderrPump = stderrPump;
         }
 
         public long ProcessId => _process.Id;
@@ -131,27 +142,24 @@ public sealed class LinuxProcessManager : IProcessManager
 
         public ChannelReader<string> StandardError => _stderr;
 
-        public Task<int> WaitForExitAsync(CancellationToken cancellationToken)
+        public async Task<int> WaitForExitAsync(CancellationToken cancellationToken)
         {
-            var tcs = new TaskCompletionSource<int>();
-            // The continuation has to run even when the caller walks away, or nobody would
-            // ever complete the task the caller is awaiting.
-            _process.WaitForExitAsync(cancellationToken).ContinueWith(t =>
+            await _process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+
+            // The OS process is gone, but bytes may still be buffered in the pipes. Wait for
+            // both pumps before reporting the exit code; otherwise a caller that stops reading
+            // as soon as WaitForExitAsync returns can lose the tail of the output.
+            try
             {
-                if (t.IsFaulted)
-                {
-                    tcs.SetException(t.Exception!);
-                }
-                else if (t.IsCanceled)
-                {
-                    tcs.SetCanceled();
-                }
-                else
-                {
-                    tcs.SetResult(_process.ExitCode);
-                }
-            }, CancellationToken.None);
-            return tcs.Task;
+                await Task.WhenAll(_stdoutPump, _stderrPump).ConfigureAwait(false);
+            }
+            catch
+            {
+                // A pump failure (broken pipe, stream disposed during shutdown) must not mask
+                // the real exit code; each pump still completes its channel in the finally.
+            }
+
+            return _process.ExitCode;
         }
 
         public async Task KillAsync(CancellationToken cancellationToken)
@@ -169,6 +177,19 @@ public sealed class LinuxProcessManager : IProcessManager
             {
                 try { _process.Kill(); } catch { }
             }
+
+            // Killing the process closes the pipes, so the pumps reach EOF and complete their
+            // channels. Give them a bounded chance to finish before the streams are disposed;
+            // otherwise they fault against a disposed stream with nobody observing it.
+            try
+            {
+                Task.WaitAll([_stdoutPump, _stderrPump], TimeSpan.FromSeconds(5));
+            }
+            catch
+            {
+                // Dispose is best-effort cleanup: never throw because output could not be drained.
+            }
+
             _process.Dispose();
         }
     }

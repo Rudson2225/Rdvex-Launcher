@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <RootNamespace>RedeNerd.UnitTests</RootNamespace>
+    <RootNamespace>Rdvex.UnitTests</RootNamespace>
     <IsTestProject>true</IsTestProject>
     <!--
       xunit.v3 ships its own Microsoft.Testing.Platform runner. The VSTest bridge
@@ -13,8 +13,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Application\RedeNerd.Application.csproj" />
-    <ProjectReference Include="..\..\src\Infrastructure\RedeNerd.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Application\Rdvex.Application.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Rdvex.Infrastructure.csproj" />
+    <!-- Testes de ciclo de vida do download do launcher (hash incremental). -->
+    <ProjectReference Include="..\..\apps\launcher\Rdvex.Launcher.Core\Rdvex.Launcher.Core.csproj" />
+    <!-- Teste de regressao do LinuxProcessManager (pumps de stdout/stderr). -->
+    <ProjectReference Include="..\..\apps\launcher\Rdvex.Launcher.Desktop\Rdvex.Launcher.Desktop.csproj" />
   </ItemGroup>
 
   <ItemGroup>
