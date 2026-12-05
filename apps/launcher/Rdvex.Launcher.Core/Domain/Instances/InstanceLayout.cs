@@ -10,6 +10,7 @@ namespace Rdvex.Launcher.Core.Domain.Instances;
 /// instances/
 ///   &lt;instance-id&gt;/
 ///     instance.json          ← manifest (fonte unica de verdade)
+///     instance.lock          ← PID do processo Java em execucao (dono: LaunchService)
 ///     .minecraft/            ← mods/ config/ resourcepacks/ shaderpacks/ saves/ logs/
 ///     .rn/                   ← staging, journal e rollback (interno, protegido)
 ///   .staging/&lt;instance-id&gt;/ ← instalacao nova, fora da instancia final
@@ -22,6 +23,12 @@ namespace Rdvex.Launcher.Core.Domain.Instances;
 public static class InstanceLayout
 {
     public const string ManifestFileName = "instance.json";
+
+    /// <summary>
+    /// Arquivo de posse do processo Java em execucao. Fica na raiz da instancia
+    /// porque descreve a instancia inteira, nao um arquivo do jogo.
+    /// </summary>
+    public const string LockFileName = "instance.lock";
 
     public const string MinecraftDirectoryName = ".minecraft";
 
@@ -41,6 +48,10 @@ public static class InstanceLayout
 
     public static string GetManifestPath(string instanceDirectory) =>
         Path.Combine(instanceDirectory, ManifestFileName);
+
+    /// <summary>Caminho do lock de execucao da instancia.</summary>
+    public static string GetLockPath(string instanceDirectory) =>
+        Path.Combine(instanceDirectory, LockFileName);
 
     public static string GetMinecraftDirectory(string instanceDirectory) =>
         Path.Combine(instanceDirectory, MinecraftDirectoryName);

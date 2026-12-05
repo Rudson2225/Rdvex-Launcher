@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -13,9 +14,18 @@ namespace Rdvex.Launcher.Desktop.Platform.Linux;
 /// <summary>
 /// Implementação Linux de <see cref="IProcessManager"/>.
 /// Inicia o processo do Minecraft via java com classpath, natives e argumentos corretos.
+///
+/// <para>
+/// No Linux o filho é iniciado através de <c>setsid</c> quando disponível: ele
+/// ganha sessão/grupo próprios e não recebe SIGINT/SIGHUP do terminal do
+/// launcher. Isso não muda nada em Windows porque esta classe só é registrada
+/// no host Linux; o Core continua sem conhecer API de SO.
+/// </para>
 /// </summary>
 public sealed class LinuxProcessManager : IProcessManager
 {
+    private static readonly string[] SetsidCandidates = ["/usr/bin/setsid", "/bin/setsid"];
+
     public async Task<IProcessHandle> StartAsync(ProcessStartRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(request.ExecutablePath) ||
@@ -27,10 +37,25 @@ public sealed class LinuxProcessManager : IProcessManager
                 new Dictionary<string, string> { ["fileName"] = request.ExecutablePath ?? "null" });
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var executablePath = request.ExecutablePath;
+        var arguments = new List<string>(request.Arguments.Count + 1);
+
+        // setsid executa o java no mesmo PID (só faz fork se já for líder de
+        // grupo, o que não é o caso de um filho recém-criado). O PID gravado no
+        // lock continua sendo o da JVM.
+        if (OperatingSystem.IsLinux() && ResolveSetsid() is { } setsid)
+        {
+            executablePath = setsid;
+            arguments.Add(request.ExecutablePath);
+        }
+
+        arguments.AddRange(request.Arguments);
+
         var psi = new ProcessStartInfo
         {
-            FileName = request.ExecutablePath,
-            Arguments = string.Join(" ", request.Arguments),
+            FileName = executablePath,
             WorkingDirectory = request.WorkingDirectory,
             RedirectStandardOutput = request.RedirectStandardOutput,
             RedirectStandardError = request.RedirectStandardError,
@@ -38,6 +63,13 @@ public sealed class LinuxProcessManager : IProcessManager
             UseShellExecute = false,
             CreateNoWindow = true,
         };
+
+        // ArgumentList cita cada argumento; juntar em uma string re-quebra
+        // caminhos com espaço (inclusive o do executável quando há setsid).
+        foreach (var argument in arguments)
+        {
+            psi.ArgumentList.Add(argument);
+        }
 
         foreach (var env in request.EnvironmentVariables)
         {
@@ -50,7 +82,7 @@ public sealed class LinuxProcessManager : IProcessManager
             throw new LauncherException(
                 LauncherErrorCode.ProcessError,
                 "Falha ao iniciar processo Java.",
-                new Dictionary<string, string> { ["command"] = $"{psi.FileName} {psi.Arguments}" });
+                new Dictionary<string, string> { ["command"] = $"{psi.FileName} {string.Join(" ", arguments)}" });
         }
 
         var stdoutChannel = Channel.CreateUnbounded<string>();
@@ -110,6 +142,69 @@ public sealed class LinuxProcessManager : IProcessManager
         return await Task.FromResult<IProcessHandle>(handle);
     }
 
+    /// <summary>
+    /// Readota um PID que já existe (JVM de um launcher anterior). Como o launcher
+    /// não é o pai, stdout/stderr não são recuperáveis: os canais vêm completos e
+    /// vazios. Existência, nome e início continuam legíveis pelo <see cref="Process"/>.
+    /// </summary>
+    public Task<IProcessHandle?> TryAttachAsync(int processId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (processId <= 0)
+        {
+            return Task.FromResult<IProcessHandle?>(null);
+        }
+
+        Process? process = null;
+        try
+        {
+            process = Process.GetProcessById(processId);
+            if (process.HasExited)
+            {
+                process.Dispose();
+                return Task.FromResult<IProcessHandle?>(null);
+            }
+
+            var stdoutChannel = Channel.CreateUnbounded<string>();
+            stdoutChannel.Writer.Complete();
+            var stderrChannel = Channel.CreateUnbounded<string>();
+            stderrChannel.Writer.Complete();
+
+            var handle = new LinuxProcessHandle(
+                process,
+                stdoutChannel.Reader,
+                stderrChannel.Reader,
+                Task.CompletedTask,
+                Task.CompletedTask);
+
+            return Task.FromResult<IProcessHandle?>(handle);
+        }
+        catch (ArgumentException)
+        {
+            process?.Dispose();
+            return Task.FromResult<IProcessHandle?>(null);
+        }
+        catch (InvalidOperationException)
+        {
+            process?.Dispose();
+            return Task.FromResult<IProcessHandle?>(null);
+        }
+    }
+
+    private static string? ResolveSetsid()
+    {
+        foreach (var candidate in SetsidCandidates)
+        {
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
     private sealed class LinuxProcessHandle : IProcessHandle
     {
         private readonly Process _process;
@@ -134,9 +229,60 @@ public sealed class LinuxProcessManager : IProcessManager
 
         public long ProcessId => _process.Id;
 
-        public bool HasExited => _process.HasExited;
+        public bool HasExited => SafeHasExited();
 
-        public int? ExitCode => _process.HasExited ? _process.ExitCode : null;
+        public int? ExitCode
+        {
+            get
+            {
+                try
+                {
+                    return _process.HasExited ? _process.ExitCode : null;
+                }
+                catch (InvalidOperationException)
+                {
+                    return null;
+                }
+            }
+        }
+
+        public string? ProcessName
+        {
+            get
+            {
+                try
+                {
+                    return _process.ProcessName;
+                }
+                catch (InvalidOperationException)
+                {
+                    return null;
+                }
+                catch (Win32Exception)
+                {
+                    return null;
+                }
+            }
+        }
+
+        public DateTimeOffset? StartTimeUtc
+        {
+            get
+            {
+                try
+                {
+                    return new DateTimeOffset(_process.StartTime.ToUniversalTime(), TimeSpan.Zero);
+                }
+                catch (InvalidOperationException)
+                {
+                    return null;
+                }
+                catch (Win32Exception)
+                {
+                    return null;
+                }
+            }
+        }
 
         public ChannelReader<string> StandardOutput => _stdout;
 
@@ -164,18 +310,41 @@ public sealed class LinuxProcessManager : IProcessManager
 
         public async Task KillAsync(CancellationToken cancellationToken)
         {
-            if (!_process.HasExited)
+            if (SafeHasExited())
             {
-                _process.Kill();
-                await _process.WaitForExitAsync(cancellationToken);
+                return;
             }
+
+            try
+            {
+                // Explicit stop kills the tree (wrapper/setsid children included);
+                // this is the opposite of Dispose, which never kills.
+                _process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                // Exited between the check and the kill — the outcome is what was asked for.
+                return;
+            }
+            catch (Win32Exception)
+            {
+                return;
+            }
+
+            await _process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
         }
 
         public void Dispose()
         {
-            if (!_process.HasExited)
+            if (!SafeHasExited())
             {
-                try { _process.Kill(); } catch { }
+                // DETACH DELIBERADO: fechar o launcher não pode matar o jogo.
+                // Também não descartamos o Process: ele é dono dos pipes de
+                // stdout/stderr, e fechar a ponta de leitura pode entregar
+                // SIGPIPE ao filho na próxima escrita. O SO fecha tudo quando o
+                // processo do launcher terminar; se o filho sair antes, o
+                // observador de saída chama Dispose de novo e aí sim libera.
+                return;
             }
 
             // Killing the process closes the pipes, so the pumps reach EOF and complete their
@@ -191,6 +360,19 @@ public sealed class LinuxProcessManager : IProcessManager
             }
 
             _process.Dispose();
+        }
+
+        private bool SafeHasExited()
+        {
+            try
+            {
+                return _process.HasExited;
+            }
+            catch (InvalidOperationException)
+            {
+                // Inclui ObjectDisposedException: o handle já foi liberado.
+                return true;
+            }
         }
     }
 }

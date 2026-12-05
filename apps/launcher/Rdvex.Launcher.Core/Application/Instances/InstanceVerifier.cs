@@ -232,6 +232,7 @@ public sealed class InstanceVerifier
         {
             var relative = Path.GetRelativePath(root, file).Replace(Path.DirectorySeparatorChar, '/');
             if (relative.Equals(InstanceLayout.ManifestFileName, StringComparison.OrdinalIgnoreCase) ||
+                relative.Equals(InstanceLayout.LockFileName, StringComparison.OrdinalIgnoreCase) ||
                 relative.StartsWith(InstanceLayout.InternalDirectoryName + "/", StringComparison.OrdinalIgnoreCase) ||
                 ProtectedPaths.IsProtected(relative))
             {

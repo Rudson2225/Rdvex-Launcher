@@ -77,16 +77,12 @@ public sealed class LinuxFileSystem : IFileSystem
     public IReadOnlyList<string> EnumerateFiles(string directory, string searchPattern, bool recursive)
     {
         var option = recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly;
-        return Directory.EnumerateFiles(directory, searchPattern, option)
-            .Select(f => f[(directory.Length + 1)..])
-            .ToList();
+        return Directory.EnumerateFiles(directory, searchPattern, option).ToList();
     }
 
     public IReadOnlyList<string> EnumerateDirectories(string directory)
     {
-        return Directory.EnumerateDirectories(directory)
-            .Select(d => Path.GetFileName(d)!)
-            .ToList();
+        return Directory.EnumerateDirectories(directory).ToList();
     }
 
     public Stream OpenRead(string path)

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Rdvex.Launcher.Core.Application.Instances;
 using Rdvex.Launcher.Core.Domain.Events;
+using Rdvex.Launcher.Core.Domain.Instances;
 using Rdvex.Launcher.Core.Tests.Support;
 
 namespace Rdvex.Launcher.Core.Tests.Instances;
@@ -59,6 +60,7 @@ public sealed class InstanceVerifierTests : IDisposable
         _workspace.WriteInstanceFile("meu-pack", ".minecraft/saves/mundo/level.dat", "save");
         _workspace.WriteInstanceFile("meu-pack", ".minecraft/logs/latest.log", "log");
         _workspace.WriteInstanceFile("meu-pack", ".minecraft/estranho.txt", "sobrou");
+        _workspace.WriteInstanceFile("meu-pack", InstanceLayout.LockFileName, "{}");
 
         var report = await _workspace.Verifier.VerifyAsync(
             "meu-pack",
