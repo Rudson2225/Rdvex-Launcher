@@ -451,6 +451,7 @@ public sealed class LauncherEndToEndTests(AuthApiFixture fixture) : IAsyncLifeti
     {
         private readonly Channel<string> _stdout = Channel.CreateUnbounded<string>();
         private readonly Channel<string> _stderr = Channel.CreateUnbounded<string>();
+        private bool _disposed;
 
         public long ProcessId => process.Id;
 
@@ -481,6 +482,15 @@ public sealed class LauncherEndToEndTests(AuthApiFixture fixture) : IAsyncLifeti
 
         public void Dispose()
         {
+            // O LauncherCore descarta o handle antes do CapturingProcessManager;
+            // um segundo Dispose nao pode tocar no Process ja liberado.
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+
             if (!process.HasExited)
             {
                 try
