@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.IO;
 using Avalonia;
@@ -18,7 +19,10 @@ using Rdvex.Launcher.Core.Infrastructure.FileSystem;
 using Rdvex.Launcher.Core.Infrastructure.Hashing;
 using Rdvex.Launcher.Core.Infrastructure.Logging;
 using Rdvex.Launcher.Core.Infrastructure.Paths;
+using Rdvex.Launcher.Desktop.Platform;
 using Rdvex.Launcher.Desktop.Platform.Linux;
+using Rdvex.Launcher.Desktop.Platform.MacOs;
+using Rdvex.Launcher.Desktop.Platform.Windows;
 using Rdvex.Launcher.Desktop.ViewModels;
 
 namespace Rdvex.Launcher.Desktop;
@@ -47,12 +51,10 @@ internal sealed class Program
             builder.SetMinimumLevel(LogLevel.Information);
         });
 
-        // Platform adapters (Linux)
-        services.AddSingleton<IPlatform, LinuxPlatform>();
-        services.AddSingleton<IFileSystem, LinuxFileSystem>();
-        services.AddSingleton<IJavaManager, LinuxJavaManager>();
-        services.AddSingleton<IAccountManager, LinuxAccountManager>();
-        services.AddSingleton<IProcessManager, LinuxProcessManager>();
+        // Platform adapters (Windows, macOS ou Linux)
+        services.AddSingleton<IFileSystem, SystemFileSystem>();
+        services.AddSingleton<IAccountManager, PortableAccountManager>();
+        RegisterPlatformAdapters(services);
 
         // Null adapters para funcionalidades não implementadas
         var appSettingsPath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
@@ -64,13 +66,16 @@ internal sealed class Program
         var apiOptions = new HttpLauncherApiOptions { BaseUrl = new Uri(baseUrl!) };
         var httpClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         services.AddSingleton<ILauncherApi>(sp => new HttpLauncherApi(httpClient, apiOptions, sp.GetRequiredService<ILauncherLog>()));
-        services.AddSingleton<IDownloadManager, NullDownloadManager>();
-        services.AddSingleton<ILauncherLog, Rdvex.Launcher.Desktop.Platform.Linux.NullLauncherLog>();
 
         // Core services
         services.AddSingleton<ILauncherEventBus, LauncherEventBus>();
         services.AddSingleton<IPathProvider>(sp =>
             new DefaultPathProvider(sp.GetRequiredService<IPlatform>()));
+
+        // Sink de log em arquivo no diretório de dados do launcher, com 7 dias de retenção.
+        services.AddSingleton(sp =>
+            new FileLauncherLog(sp.GetRequiredService<IPathProvider>().LogsDirectory, retentionDays: 7));
+        services.AddSingleton<ILauncherLog>(sp => sp.GetRequiredService<FileLauncherLog>());
         services.AddSingleton<IHashVerifier, StreamingHashVerifier>(sp =>
             new StreamingHashVerifier(sp.GetRequiredService<IFileSystem>()));
         services.AddSingleton<IDownloadManager>(sp =>
@@ -119,6 +124,39 @@ internal sealed class Program
         // Readota JVMs que sobreviveram a um launcher anterior. Em background:
         // a janela nao espera IO de /proc nem leitura de locks para aparecer.
         _ = ReconcileOrphanedInstancesAsync(provider);
+    }
+
+    /// <summary>
+    /// Registra os adapters do SO atual. Os instaladores do CI (win-x64, osx-arm64,
+    /// linux-x64) compartilham o mesmo binário: escolher aqui evita que um launcher
+    /// Windows/macOS suba com paths ou process manager de Linux.
+    /// </summary>
+    private static void RegisterPlatformAdapters(IServiceCollection services)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddSingleton<IPlatform, WindowsPlatform>();
+            services.AddSingleton<IJavaManager, WindowsJavaManager>();
+            services.AddSingleton<IProcessManager, WindowsProcessManager>();
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            services.AddSingleton<IPlatform, MacPlatform>();
+            services.AddSingleton<IJavaManager, MacJavaManager>();
+            services.AddSingleton<IProcessManager, MacProcessManager>();
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            services.AddSingleton<IPlatform, LinuxPlatform>();
+            services.AddSingleton<IJavaManager, LinuxJavaManager>();
+            services.AddSingleton<IProcessManager, LinuxProcessManager>();
+        }
+        else
+        {
+            throw new NotSupportedException(
+                $"Plataforma não suportada: {RuntimeInformation.OSDescription}. " +
+                "O launcher desktop suporta Windows, macOS e Linux.");
+        }
     }
 
     private static async Task ReconcileOrphanedInstancesAsync(IServiceProvider provider)
