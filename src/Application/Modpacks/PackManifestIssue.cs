@@ -29,7 +29,13 @@ public static class PackManifestIssueCodes
     public const string LoaderUrlInvalid = "pack_manifest.loader_url_invalid";
     public const string LoaderHashMissing = "pack_manifest.loader_hash_missing";
     public const string LoaderHashInvalid = "pack_manifest.loader_hash_invalid";
+    public const string LoaderVersionMissing = "pack_manifest.loader_version_missing";
+    public const string LoaderHashUnresolved = "pack_manifest.loader_hash_unresolved";
+    public const string MinecraftVersionMissing = "pack_manifest.minecraft_version_missing";
     public const string ModsEmpty = "pack_manifest.mods_empty";
+    public const string FilePathMissing = "pack_manifest.file_path_missing";
+    public const string FileDownloadsMissing = "pack_manifest.file_downloads_missing";
+    public const string FileSha1Missing = "pack_manifest.file_sha1_missing";
     public const string ModMissing = "pack_manifest.mod_missing";
     public const string ModNameMissing = "pack_manifest.mod_name_missing";
     public const string ModUrlMissing = "pack_manifest.mod_url_missing";
