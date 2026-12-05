@@ -62,14 +62,17 @@ public class LinuxProcessManagerTests
             var exitCode = await handle.WaitForExitAsync(timeout.Token);
 
             Assert.Equal(0, exitCode);
+
+            // Completion de Channel.Unbounded so completa depois que o consumidor
+            // drena tudo; drenar primeiro evita a corrida entre o assert e o consumer.
+            await consumer.WaitAsync(timeout.Token);
+
             Assert.True(
                 handle.StandardOutput.Completion.IsCompleted,
                 "WaitForExitAsync retornou antes de o pump de stdout concluir o canal");
             Assert.True(
                 handle.StandardError.Completion.IsCompleted,
                 "WaitForExitAsync retornou antes de o pump de stderr concluir o canal");
-
-            await consumer;
 
             Assert.Equal(ExpectedLines, lines.Count);
             Assert.Equal("linha 1", lines[0]);
