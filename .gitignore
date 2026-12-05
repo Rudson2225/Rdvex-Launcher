@@ -15,6 +15,7 @@ REDENERD_PGDATA=/
 .gsd/
 graphify-out*/
 launcher-preview/
+artifacts/
 
 # IDE
 .vs/
