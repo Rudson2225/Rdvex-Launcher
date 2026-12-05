@@ -33,7 +33,7 @@ public sealed class LinuxPlatform : IPlatform
     public string GetDirectory(PlatformDirectory directory) => directory switch
     {
         PlatformDirectory.ApplicationData => GetDataRoot(),
-        PlatformDirectory.Cache => GetCacheDirectory(),
+        PlatformDirectory.Cache => GetCacheRoot(),
         PlatformDirectory.Temporary => Path.GetTempPath(),
         _ => throw new ArgumentOutOfRangeException(nameof(directory), directory, "Diretório de plataforma desconhecido."),
     };
@@ -62,24 +62,30 @@ public sealed class LinuxPlatform : IPlatform
     private static string GetDataRoot()
     {
         var dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
-        if (!string.IsNullOrEmpty(dataHome))
+        if (string.IsNullOrEmpty(dataHome))
         {
-            return Path.Combine(dataHome, "rdvex-launcher");
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            dataHome = Path.Combine(home, ".local", "share");
         }
 
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return Path.Combine(home, ".local", "share", "rdvex-launcher");
+        // O DefaultPathProvider acrescenta o nome do launcher. O layout antigo era
+        // <dataHome>/rdvex-launcher/RdvexLauncher; se ele existe, devolve a base que
+        // reproduz esse caminho. Cache novo fica no XDG_CACHE_HOME.
+        var legacyRoot = Path.Combine(dataHome, "rdvex-launcher", "RdvexLauncher");
+        return Directory.Exists(legacyRoot)
+            ? Path.Combine(dataHome, "rdvex-launcher")
+            : dataHome;
     }
 
-    private static string GetCacheDirectory()
+    private static string GetCacheRoot()
     {
         var cacheHome = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
         if (!string.IsNullOrEmpty(cacheHome))
         {
-            return Path.Combine(cacheHome, "rdvex-launcher");
+            return cacheHome;
         }
 
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return Path.Combine(home, ".cache", "rdvex-launcher");
+        return Path.Combine(home, ".cache");
     }
 }
