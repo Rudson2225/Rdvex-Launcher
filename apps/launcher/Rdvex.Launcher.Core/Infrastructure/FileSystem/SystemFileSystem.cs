@@ -1,6 +1,6 @@
 using System.Buffers;
 
-namespace RedeNerd.Launcher.Core.Infrastructure.FileSystem;
+namespace Rdvex.Launcher.Core.Infrastructure.FileSystem;
 
 /// <summary>
 /// Implementacao portatil de <see cref="Abstractions.IFileSystem"/> sobre o BCL.
@@ -62,10 +62,10 @@ public sealed class SystemFileSystem : Abstractions.IFileSystem
         new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
 
     public Stream OpenCreate(string path) =>
-        new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+        new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
 
     public Stream OpenAppend(string path) =>
-        new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.None);
+        new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read);
 
     public Task<string> ReadAllTextAsync(string path, CancellationToken cancellationToken) =>
         File.ReadAllTextAsync(path, cancellationToken);

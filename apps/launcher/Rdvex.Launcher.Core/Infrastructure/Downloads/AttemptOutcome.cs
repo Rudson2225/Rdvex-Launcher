@@ -1,13 +1,15 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
-using RedeNerd.Launcher.Core.Abstractions;
-using RedeNerd.Launcher.Core.Abstractions.Downloads;
-using RedeNerd.Launcher.Core.Domain.Errors;
-using RedeNerd.Launcher.Core.Domain.Hashing;
+using System.Text.Json;
+using Rdvex.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Abstractions.Downloads;
+using Rdvex.Launcher.Core.Domain.Errors;
+using Rdvex.Launcher.Core.Domain.Hashing;
 
-namespace RedeNerd.Launcher.Core.Infrastructure.Downloads;
+namespace Rdvex.Launcher.Core.Infrastructure.Downloads;
 
 /// <summary>
 /// Execucao de um unico download: cache, resume por Range, retry com backoff,
@@ -22,6 +24,8 @@ namespace RedeNerd.Launcher.Core.Infrastructure.Downloads;
 /// </summary>
 internal sealed class DownloadRunner
 {
+    private const string PartialMetadataSuffix = ".meta";
+
     private readonly HttpClient _httpClient;
     private readonly IFileSystem _fileSystem;
     private readonly IHashVerifier _hashVerifier;
@@ -255,7 +259,16 @@ internal sealed class DownloadRunner
     {
         EnsureParentDirectory(request.DestinationPath);
         var partialPath = request.DestinationPath + ".partial";
+        var metadataPath = PartialMetadataPath(partialPath);
         var resumeOffset = _fileSystem.FileExists(partialPath) ? _fileSystem.GetFileLength(partialPath) : 0;
+        var partialMetadata = resumeOffset > 0
+            ? await TryReadPartialMetadataAsync(metadataPath, cancellationToken).ConfigureAwait(false)
+            : null;
+
+        if (resumeOffset == 0)
+        {
+            DeleteIfExists(metadataPath);
+        }
 
         using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         attemptCts.CancelAfter(_options.RequestTimeout);
@@ -264,6 +277,7 @@ internal sealed class DownloadRunner
         if (resumeOffset > 0)
         {
             message.Headers.Range = new RangeHeaderValue(resumeOffset, null);
+            ApplyIfRange(message, partialMetadata);
         }
 
         HttpResponseMessage? response = null;
@@ -276,7 +290,7 @@ internal sealed class DownloadRunner
 
             if ((int)response.StatusCode == 416 && resumeOffset > 0)
             {
-                _fileSystem.DeleteFile(partialPath);
+                DiscardPartial(partialPath);
                 return AttemptResult.Retryable(request, LauncherErrorCode.NetworkError, "Range invalido; recomecando do zero.", null);
             }
 
@@ -303,17 +317,27 @@ internal sealed class DownloadRunner
                 else
                 {
                     // O servidor ignorou o Range: o parcial nao e confiavel aqui.
-                    _fileSystem.DeleteFile(partialPath);
+                    DiscardPartial(partialPath);
                     resumeOffset = 0;
+                    partialMetadata = null;
                 }
             }
+
+            // Guarda os validadores do corpo que esta sendo gravado: se este
+            // attempt for interrompido, o proximo resume prova a origem do
+            // parcial com If-Range.
+            await PersistPartialMetadataAsync(
+                metadataPath,
+                response,
+                append ? partialMetadata : null,
+                cancellationToken).ConfigureAwait(false);
 
             attemptCts.CancelAfter(_options.StallTimeout);
 
             await using var contentStream = await response.Content.ReadAsStreamAsync(attemptCts.Token).ConfigureAwait(false);
             await using var output = append ? _fileSystem.OpenAppend(partialPath) : _fileSystem.OpenCreate(partialPath);
 
-            IncrementalHash? hasher = request.ExpectedHash is { } expectedHash
+            using var hasher = request.ExpectedHash is { } expectedHash
                 ? IncrementalHash.CreateHash(HashAlgorithmNameFor(expectedHash.Algorithm))
                 : null;
 
@@ -322,30 +346,21 @@ internal sealed class DownloadRunner
                 await SeedHashFromPartialAsync(partialPath, hasher, resumeOffset, cancellationToken).ConfigureAwait(false);
             }
 
-            long written;
-            long downloadedThisAttempt;
-            try
-            {
-                (written, downloadedThisAttempt) = await CopyToPartialAsync(
-                    contentStream,
-                    output,
-                    hasher,
-                    resumeOffset,
-                    sink,
-                    attemptCts,
-                    cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                hasher?.Dispose();
-            }
+            var (written, downloadedThisAttempt) = await CopyToPartialAsync(
+                contentStream,
+                output,
+                hasher,
+                resumeOffset,
+                sink,
+                attemptCts,
+                cancellationToken).ConfigureAwait(false);
 
             _fileSystem.FlushToDisk(output);
             sink?.OnState(DownloadTaskState.Verifying);
 
             if (request.ExpectedSize > 0 && written != request.ExpectedSize)
             {
-                _fileSystem.DeleteFile(partialPath);
+                DiscardPartial(partialPath);
                 return AttemptResult.Retryable(
                     request,
                     LauncherErrorCode.HashMismatch,
@@ -358,7 +373,7 @@ internal sealed class DownloadRunner
                 var actualHex = Convert.ToHexStringLower(hasher.GetHashAndReset());
                 if (!hashKey.Matches(actualHex))
                 {
-                    _fileSystem.DeleteFile(partialPath);
+                    DiscardPartial(partialPath);
                     return AttemptResult.Retryable(
                         request,
                         LauncherErrorCode.HashMismatch,
@@ -367,6 +382,7 @@ internal sealed class DownloadRunner
                 }
             }
 
+            DeleteIfExists(metadataPath);
             _fileSystem.MoveFile(partialPath, request.DestinationPath, overwrite: true);
             await StoreInCacheSafeAsync(request, cancellationToken).ConfigureAwait(false);
 
@@ -401,6 +417,121 @@ internal sealed class DownloadRunner
         finally
         {
             response?.Dispose();
+        }
+    }
+
+    private static string PartialMetadataPath(string partialPath) => partialPath + PartialMetadataSuffix;
+
+    /// <summary>
+    /// Validadores HTTP do parcial. O sidecar existe apenas enquanto o corpo
+    /// local pode ser retomado; ele viaja junto com o parcial.
+    /// </summary>
+    private sealed record PartialMetadata(string? ETag, string? LastModified);
+
+    private async Task<PartialMetadata?> TryReadPartialMetadataAsync(
+        string metadataPath,
+        CancellationToken cancellationToken)
+    {
+        if (!_fileSystem.FileExists(metadataPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            var json = await _fileSystem.ReadAllTextAsync(metadataPath, cancellationToken).ConfigureAwait(false);
+            return JsonSerializer.Deserialize<PartialMetadata>(json);
+        }
+        catch (JsonException)
+        {
+            // Sidecar corrompido nao invalida o parcial: sem validador, o
+            // resume segue apenas com Range.
+            return null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private async Task PersistPartialMetadataAsync(
+        string metadataPath,
+        HttpResponseMessage response,
+        PartialMetadata? previous,
+        CancellationToken cancellationToken)
+    {
+        var etag = response.Headers.ETag is { IsWeak: false } strongEtag ? strongEtag.ToString() : null;
+        var lastModified = response.Content.Headers.LastModified?.ToString("O", CultureInfo.InvariantCulture);
+
+        // 206 sem validadores: os do sidecar anterior continuam valendo (o
+        // servidor acabou de aceitar o If-Range com eles).
+        var metadata = etag is null && lastModified is null
+            ? previous
+            : new PartialMetadata(etag ?? previous?.ETag, lastModified ?? previous?.LastModified);
+
+        if (metadata is null)
+        {
+            DeleteIfExists(metadataPath);
+            return;
+        }
+
+        try
+        {
+            await _fileSystem
+                .WriteAllTextAsync(metadataPath, JsonSerializer.Serialize(metadata), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (IOException)
+        {
+            // O sidecar e otimizacao: falhar ao grava-lo nao invalida o corpo.
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static void ApplyIfRange(HttpRequestMessage message, PartialMetadata? metadata)
+    {
+        if (metadata is null)
+        {
+            return;
+        }
+
+        // If-Range exige validador forte: ETag fraco (W/"...") nao serve.
+        if (metadata.ETag is { Length: > 0 } etagText
+            && EntityTagHeaderValue.TryParse(etagText, out var etag)
+            && !etag.IsWeak)
+        {
+            message.Headers.IfRange = new RangeConditionHeaderValue(etag);
+            return;
+        }
+
+        if (metadata.LastModified is { Length: > 0 } lastModifiedText
+            && DateTimeOffset.TryParse(
+                lastModifiedText,
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out var lastModified))
+        {
+            message.Headers.IfRange = new RangeConditionHeaderValue(lastModified);
+        }
+    }
+
+    private void DiscardPartial(string partialPath)
+    {
+        DeleteIfExists(partialPath);
+        DeleteIfExists(PartialMetadataPath(partialPath));
+    }
+
+    private void DeleteIfExists(string path)
+    {
+        if (_fileSystem.FileExists(path))
+        {
+            _fileSystem.DeleteFile(path);
         }
     }
 

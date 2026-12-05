@@ -3,9 +3,9 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
-using RedeNerd.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Abstractions;
 
-namespace RedeNerd.Launcher.Desktop.Platform.Linux;
+namespace Rdvex.Launcher.Desktop.Platform.Linux;
 
 /// <summary>
 /// Implementação Linux de <see cref="IFileSystem"/>.
@@ -101,7 +101,7 @@ public sealed class LinuxFileSystem : IFileSystem
         {
             Directory.CreateDirectory(directory);
         }
-        return new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough);
+        return new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read, 4096, FileOptions.WriteThrough);
     }
 
     public Stream OpenAppend(string path)
@@ -111,7 +111,7 @@ public sealed class LinuxFileSystem : IFileSystem
         {
             Directory.CreateDirectory(directory);
         }
-        return new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough);
+        return new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read, 4096, FileOptions.WriteThrough);
     }
 
     public Task<string> ReadAllTextAsync(string path, CancellationToken cancellationToken)
