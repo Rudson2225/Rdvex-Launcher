@@ -131,18 +131,24 @@ jobs:
           --max-parallel-test-modules 1
 
   publish:
-    name: Publish launcher (${{ matrix.rid }})
+    name: Publish launcher (${{ matrix.rid }}/${{ matrix.arch }})
     needs: build-test
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
 
     strategy:
       fail-fast: false
       matrix:
-        rid:
-          - linux-x64
-          - win-x64
-          - osx-arm64
+        include:
+          - rid: linux-x64
+            os: ubuntu-latest
+            arch: x64
+          - rid: win-x64
+            os: windows-latest
+            arch: x64
+          - rid: osx-arm64
+            os: macos-latest
+            arch: arm64
 
     steps:
       - name: Checkout
@@ -161,21 +167,54 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
+      - name: Resolve version
+        shell: bash
+        run: echo "VERSION=$(bash scripts/package/common.sh)" >> "$GITHUB_ENV"
+
       - name: Restore launcher for ${{ matrix.rid }}
+        shell: bash
         run: >
           dotnet restore apps/launcher/Rdvex.Launcher.Desktop/Rdvex.Launcher.Desktop.csproj
           -r ${{ matrix.rid }}
 
       - name: Publish launcher for ${{ matrix.rid }}
+        shell: bash
         run: >
           dotnet publish apps/launcher/Rdvex.Launcher.Desktop/Rdvex.Launcher.Desktop.csproj
           -c Release -r ${{ matrix.rid }} --self-contained true --no-restore
           -o artifacts/${{ matrix.rid }}
 
-      - name: Upload ${{ matrix.rid }} artifact
+      - name: Package AppImage and .deb
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          bash scripts/package/linux-appimage.sh "artifacts/${{ matrix.rid }}" artifacts
+          bash scripts/package/linux-deb.sh "artifacts/${{ matrix.rid }}" artifacts
+
+      - name: Package NSIS installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) {
+            choco install nsis -y --no-progress
+            $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
+          }
+          if (-not (Test-Path $makensis)) { throw "makensis nao encontrado" }
+          & $makensis "/DVERSION=$env:VERSION" "/DPUBLISH_DIR=$env:GITHUB_WORKSPACE\artifacts\${{ matrix.rid }}" "/DOUTPUT_DIR=$env:GITHUB_WORKSPACE\artifacts" "scripts\package\windows-nsis.nsi"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package DMG
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash scripts/package/macos-dmg.sh "artifacts/${{ matrix.rid }}" artifacts
+
+      - name: Upload ${{ matrix.rid }} artifacts
         uses: actions/upload-artifact@v4
         with:
           name: rdvex-launcher-${{ matrix.rid }}
-          path: artifacts/${{ matrix.rid }}
+          path: |
+            artifacts/${{ matrix.rid }}
+            artifacts/Rdvex-Launcher-*
           if-no-files-found: error
           retention-days: 7
