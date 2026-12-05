@@ -3,6 +3,7 @@
   <PropertyGroup>
     <RootNamespace>Rdvex.Launcher.Desktop</RootNamespace>
     <AssemblyName>Rdvex.Launcher.Desktop</AssemblyName>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -11,7 +12,12 @@
     <ApplicationIcon>Assets/icon.ico</ApplicationIcon>
     <!-- Avalonia does not support TrimMode=link currently -->
     <PublishTrimmed>false</PublishTrimmed>
-    <SelfContained>true</SelfContained>
+    <!--
+      SelfContained is supplied by the publish invocation (self-contained true).
+      Keeping it here would make this project a self-contained executable in every
+      Release build, and the unit-test project references it for LinuxProcessManager
+      regression tests (NETSDK1151).
+    -->
     <PublishSingleFile Condition="'$(Configuration)' == 'Release'">true</PublishSingleFile>
     <PublishReadyToRun>false</PublishReadyToRun>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
