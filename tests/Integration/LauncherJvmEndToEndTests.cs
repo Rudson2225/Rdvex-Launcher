@@ -52,6 +52,7 @@ namespace Rdvex.IntegrationTests;
 /// perfil declara Java 21 (minimo do Fabric para 1.20.1); se a maquina nao
 /// tiver JDK 21+, o teste e marcado como skip por <see cref="RequiresJavaFactAttribute"/>.
 /// </summary>
+[Trait("Category", "Jvm")]
 public sealed class LauncherJvmEndToEndTests
 {
     /// <summary>

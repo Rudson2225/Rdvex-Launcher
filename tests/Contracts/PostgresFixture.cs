@@ -40,6 +40,14 @@ public sealed class PostgresFixture : IAsyncLifetime
 
         Factory = new ApiFactory();
         await Factory.Services.GetRequiredService<RdvexDbContext>().Database.MigrateAsync(TestContext.Current.CancellationToken);
+        // The provider contract reads the reference catalogue, so the database
+        // must actually contain it. Seeding here keeps this project independent
+        // of whether the integration suite happened to run first.
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>()
+                .SeedAsync(TestContext.Current.CancellationToken);
+        }
 
         var connection = new Npgsql.NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();

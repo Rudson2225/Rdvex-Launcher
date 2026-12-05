@@ -406,7 +406,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         Assert.True(id.TryGetProperty("providerId", out var providerId));
         Assert.True(id.TryGetProperty("externalId", out var externalId));
         Assert.Equal("network", providerId.GetString());
-        Assert.Equal("rdvex-essentials", externalId.GetString());
+        Assert.Equal("rn-essentials", externalId.GetString());
 
         // Verify ModpackLoader serializes as string enum
         var loaders = project.GetProperty("loaders");
@@ -450,7 +450,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var client = await fixture.CreateAnonymousClientAsync();
 
         using var response = await client.GetAsync(
-            "/api/modpacks/rdvex-essentials/versions",
+            "/api/modpacks/rn-essentials/versions",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -472,10 +472,15 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
             Assert.True(version.TryGetProperty("loaders", out _));
             Assert.True(version.TryGetProperty("releaseType", out _));
             Assert.True(version.TryGetProperty("publishedAt", out _));
-            Assert.True(version.TryGetProperty("changelog", out _));
+            // Optional fields are omitted when null (WhenWritingNull).
+            Assert.True(
+                !version.TryGetProperty("changelog", out var changelog)
+                || changelog.ValueKind is JsonValueKind.String or JsonValueKind.Null);
             Assert.True(version.TryGetProperty("files", out _));
             Assert.True(version.TryGetProperty("dependencies", out _));
-            Assert.True(version.TryGetProperty("loaderVersion", out _));
+            Assert.True(
+                !version.TryGetProperty("loaderVersion", out var loaderVersion)
+                || loaderVersion.ValueKind is JsonValueKind.String or JsonValueKind.Null);
             Assert.True(version.TryGetProperty("totalSize", out _));
             Assert.True(version.TryGetProperty("isRecommended", out _));
 
@@ -491,7 +496,10 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
                 Assert.True(file.TryGetProperty("hashes", out _));
                 Assert.True(file.TryGetProperty("isArchive", out _));
                 Assert.True(file.TryGetProperty("source", out _));
-                Assert.True(file.TryGetProperty("license", out _));
+                // Optional fields are omitted when null (WhenWritingNull).
+                Assert.True(
+                    !file.TryGetProperty("license", out var license)
+                    || license.ValueKind is JsonValueKind.Object or JsonValueKind.Null);
                 Assert.True(file.TryGetProperty("isRequired", out _));
 
                 // Verify hashes have algorithm and value
@@ -544,7 +552,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         // First get versions to find a valid version ID
         using var versionsResponse = await client.GetAsync(
-            "/api/modpacks/rdvex-essentials/versions",
+            "/api/modpacks/rn-essentials/versions",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, versionsResponse.StatusCode);
@@ -556,7 +564,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         // Now get the manifest
         using var response = await client.GetAsync(
-            $"/api/modpacks/rdvex-essentials/versions/{versionId}/manifest",
+            $"/api/modpacks/rn-essentials/versions/{versionId}/manifest",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -574,8 +582,9 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var instanceIdStr = instanceId.GetString();
         Assert.NotNull(instanceIdStr);
         Assert.StartsWith("cat-network-", instanceIdStr);
-        Assert.Contains("rdvex-essentials", instanceIdStr);
-        Assert.Contains(versionId!, instanceIdStr);
+        Assert.Contains("rn-essentials", instanceIdStr);
+        // Instance ids normalise dots to dashes: 1.0.0 -> 1-0-0.
+        Assert.Contains(versionId!.Replace('.', '-'), instanceIdStr);
 
         // Verify InstanceId format per InstanceIdRule
         Assert.True(IsValidInstanceId(instanceIdStr!));
@@ -593,8 +602,13 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         Assert.NotNull(loaderStr);
         Assert.Contains(loaderStr, ValidLoaders);
 
-        Assert.True(manifest.TryGetProperty("loaderVersion", out _)); // May be null
-        Assert.True(manifest.TryGetProperty("javaMajorVersion", out _)); // May be null
+        // Optional fields are omitted when null (WhenWritingNull).
+        Assert.True(
+            !manifest.TryGetProperty("loaderVersion", out var loaderVersion)
+            || loaderVersion.ValueKind is JsonValueKind.String or JsonValueKind.Null);
+        Assert.True(
+            !manifest.TryGetProperty("javaMajorVersion", out var javaMajorVersion)
+            || javaMajorVersion.ValueKind is JsonValueKind.Number or JsonValueKind.Null);
 
         Assert.True(manifest.TryGetProperty("files", out var files));
         Assert.Equal(JsonValueKind.Array, files.ValueKind);
@@ -606,16 +620,25 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
             Assert.True(file.TryGetProperty("path", out _));
             Assert.True(file.TryGetProperty("url", out _));
             Assert.True(file.TryGetProperty("size", out _));
-            Assert.True(file.TryGetProperty("sha256", out _));
-            Assert.True(file.TryGetProperty("sha512", out _));
+            // Optional fields are omitted when null (WhenWritingNull).
+            Assert.True(
+                !file.TryGetProperty("sha256", out var sha256Element)
+                || sha256Element.ValueKind is JsonValueKind.String or JsonValueKind.Null);
+            Assert.True(
+                !file.TryGetProperty("sha512", out var sha512Element)
+                || sha512Element.ValueKind is JsonValueKind.String or JsonValueKind.Null);
             Assert.True(file.TryGetProperty("isRequired", out _));
 
             // At least one hash should be present for remote files
             var url = file.GetProperty("url").GetString();
             if (!string.IsNullOrWhiteSpace(url))
             {
-                var sha256 = file.GetProperty("sha256").GetString();
-                var sha512 = file.GetProperty("sha512").GetString();
+                var sha256 = file.TryGetProperty("sha256", out var sha256Value)
+                    ? sha256Value.GetString()
+                    : null;
+                var sha512 = file.TryGetProperty("sha512", out var sha512Value)
+                    ? sha512Value.GetString()
+                    : null;
                 Assert.True(!string.IsNullOrWhiteSpace(sha256) || !string.IsNullOrWhiteSpace(sha512),
                     "Remote file must have at least SHA-256 or SHA-512 hash");
             }
@@ -644,8 +667,9 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         Assert.True(manifest.TryGetProperty("isPinned", out var isPinned));
         Assert.False(isPinned.GetBoolean());
 
-        Assert.True(manifest.TryGetProperty("lastVerifiedAt", out var lastVerified));
-        Assert.Equal(JsonValueKind.Null, lastVerified.ValueKind);
+        Assert.True(
+            !manifest.TryGetProperty("lastVerifiedAt", out var lastVerified)
+            || lastVerified.ValueKind == JsonValueKind.Null);
     }
 
     [Fact]
@@ -654,7 +678,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var client = await fixture.CreateAnonymousClientAsync();
 
         using var response = await client.GetAsync(
-            "/api/modpacks/rdvex-essentials/versions/nonexistent-version/manifest",
+            "/api/modpacks/rn-essentials/versions/nonexistent-version/manifest",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -679,7 +703,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         // Get manifest
         using var versionsResponse = await client.GetAsync(
-            "/api/modpacks/rdvex-essentials/versions",
+            "/api/modpacks/rn-essentials/versions",
             TestContext.Current.CancellationToken);
 
         var versionsJson = await versionsResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
@@ -687,7 +711,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var versionId = versionsDoc.RootElement[0].GetProperty("externalVersionId").GetString();
 
         using var response = await client.GetAsync(
-            $"/api/modpacks/rdvex-essentials/versions/{versionId}/manifest",
+            $"/api/modpacks/rn-essentials/versions/{versionId}/manifest",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
