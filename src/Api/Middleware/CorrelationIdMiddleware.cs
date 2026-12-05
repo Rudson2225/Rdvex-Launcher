@@ -1,6 +1,6 @@
 using Serilog.Context;
 
-namespace RedeNerd.Api.Middleware;
+namespace Rdvex.Api.Middleware;
 
 /// <summary>
 /// Assigns every request a correlation id and makes it ambient for the request's

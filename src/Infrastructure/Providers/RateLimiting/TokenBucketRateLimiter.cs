@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.Providers.RateLimiting;
+namespace Rdvex.Infrastructure.Providers.RateLimiting;
 
 /// <summary>
 /// A token bucket per provider, refilled continuously at the provider's own published

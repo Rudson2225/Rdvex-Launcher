@@ -2,11 +2,11 @@ using System.Net;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Instances;
-using RedeNerd.Infrastructure.Java;
+using Rdvex.Application.Instances;
+using Rdvex.Infrastructure.Java;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Instances;
+namespace Rdvex.UnitTests.Instances;
 
 /// <summary>
 /// Tests for <see cref="JavaRuntimeResolver"/> Java detection and Adoptium provisioning.

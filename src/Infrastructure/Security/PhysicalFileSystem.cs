@@ -1,9 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 /// <summary>
 /// The public half of the file system, plus the two operations that cannot be

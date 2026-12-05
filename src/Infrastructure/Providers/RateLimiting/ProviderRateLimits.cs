@@ -1,7 +1,7 @@
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.Providers.RateLimiting;
+namespace Rdvex.Infrastructure.Providers.RateLimiting;
 
 /// <summary>
 /// The allowance this client holds itself to for each provider, in one place.

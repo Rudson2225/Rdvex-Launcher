@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Modpacks;
+namespace Rdvex.Domain.Modpacks;
 
 /// <summary>
 /// The mod loader that runs a modpack. Unknown loaders must not be fatal: a

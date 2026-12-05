@@ -35,12 +35,12 @@ tech-stack:
 
 key-files:
   created:
-    - apps/launcher/RedeNerd.Launcher.Core/Application/Manifests/ManifestConversion.cs
+    - apps/launcher/Rdvex.Launcher.Core/Application/Manifests/ManifestConversion.cs
   modified:
     - src/Api/Controllers/ModpacksController.cs
-    - src/Api/RedeNerd.Api.csproj (added Launcher.Core reference)
+    - src/Api/Rdvex.Api.csproj (added Launcher.Core reference)
     - tests/Integration/ModpackCatalogueTests.cs
-    - apps/launcher/RedeNerd.Launcher.Core/RedeNerd.Launcher.Core.csproj (added Domain reference)
+    - apps/launcher/Rdvex.Launcher.Core/Rdvex.Launcher.Core.csproj (added Domain reference)
 
 key-decisions:
   - "No DTOs for GetModpack/GetVersions/GetManifest - return canonical domain types directly (D-02, HC-01)"
@@ -158,10 +158,10 @@ Each task was committed atomically:
 
 ## Files Created/Modified
 
-- `apps/launcher/RedeNerd.Launcher.Core/Application/Manifests/ManifestConversion.cs` - New conversion service
+- `apps/launcher/Rdvex.Launcher.Core/Application/Manifests/ManifestConversion.cs` - New conversion service
 - `src/Api/Controllers/ModpacksController.cs` - Added GetModpackAsync, GetVersionsAsync, GetManifestAsync
-- `src/Api/RedeNerd.Api.csproj` - Added Launcher.Core project reference
-- `apps/launcher/RedeNerd.Launcher.Core/RedeNerd.Launcher.Core.csproj` - Added Domain project reference
+- `src/Api/Rdvex.Api.csproj` - Added Launcher.Core project reference
+- `apps/launcher/Rdvex.Launcher.Core/Rdvex.Launcher.Core.csproj` - Added Domain project reference
 - `tests/Integration/ModpackCatalogueTests.cs` - Added 7 new integration tests
 
 ## Decisions Made

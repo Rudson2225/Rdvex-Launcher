@@ -1,5 +1,5 @@
 using System;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Abstractions;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,10 +8,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Installations;
-using RedeNerd.Domain.Installations;
+using Rdvex.Application.Installations;
+using Rdvex.Domain.Installations;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 public sealed class BackupService : IBackupService
 {

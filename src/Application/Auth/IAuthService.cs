@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Identity;
+using Rdvex.Domain.Identity;
 
-namespace RedeNerd.Application.Auth;
+namespace Rdvex.Application.Auth;
 
 /// <summary>
 /// The auth use cases as the rest of the system sees them.

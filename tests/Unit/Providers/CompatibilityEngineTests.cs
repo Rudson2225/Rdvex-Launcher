@@ -1,12 +1,12 @@
 using FluentAssertions;
 using NSubstitute;
-using RedeNerd.Application.Instances;
-using RedeNerd.Application.Modpacks;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Instances;
+using Rdvex.Application.Modpacks;
+using Rdvex.Domain.Instances;
+using Rdvex.Domain.Modpacks;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Providers;
+namespace Rdvex.UnitTests.Providers;
 
 /// <summary>
 /// Tests for <see cref="CompatibilityEngine"/> compatibility evaluation.

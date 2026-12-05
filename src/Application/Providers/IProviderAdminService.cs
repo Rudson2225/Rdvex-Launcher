@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Providers;
+namespace Rdvex.Application.Providers;
 
 /// <summary>
 /// A provider's stored API key, as far as anything outside the secret store is

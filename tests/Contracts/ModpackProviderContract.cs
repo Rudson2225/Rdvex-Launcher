@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.ProviderContractTests;
+namespace Rdvex.ProviderContractTests;
 
 /// <summary>
 /// The suite every <see cref="IModpackProvider"/> implementation must pass.

@@ -1,4 +1,4 @@
-namespace RedeNerd.Application.Instances;
+namespace Rdvex.Application.Instances;
 
 /// <summary>
 /// Abstraction for resolving a Java runtime. The Infrastructure layer adapts this

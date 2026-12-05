@@ -5,12 +5,12 @@ using System.Text;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.DownloadEngine;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.DownloadEngine;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// FASE 5's gate: the download engine against a local origin that misbehaves — 500s, 429s
@@ -201,7 +201,7 @@ public sealed class DownloadEngineTests
 
         public Engine()
         {
-            var root = Path.Combine(Path.GetTempPath(), "redenerd-download-gate", Guid.NewGuid().ToString("N"));
+            var root = Path.Combine(Path.GetTempPath(), "rdvex-download-gate", Guid.NewGuid().ToString("N"));
             Destination = Path.Combine(root, "destination");
             Directory.CreateDirectory(Destination);
 

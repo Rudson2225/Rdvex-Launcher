@@ -2,12 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RedeNerd.Api.Contracts;
-using RedeNerd.Application.Auth;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Persistence.Entities;
+using Rdvex.Api.Contracts;
+using Rdvex.Application.Auth;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Persistence.Entities;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// The shared host: real API, real PostgreSQL, fresh database per test.
@@ -64,7 +64,7 @@ public sealed class AuthApiFixture : IAsyncLifetime
         // re-hydrated to match — otherwise a test that switched a provider off would
         // leave the *next* test reading a stale cache and fail for the wrong reason.
         await using var scope = Factory.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<RedeNerd.Infrastructure.Persistence.DatabaseInitializer>()
+        await scope.ServiceProvider.GetRequiredService<Rdvex.Infrastructure.Persistence.DatabaseInitializer>()
             .SeedAsync(TestContext.Current.CancellationToken);
 
         Client.DefaultRequestHeaders.Remove("Authorization");

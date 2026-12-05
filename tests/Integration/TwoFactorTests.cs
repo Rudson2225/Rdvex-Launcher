@@ -2,11 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Options;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Options;
+using Rdvex.Infrastructure.Security;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// TOTP enrolment, lockout and recovery, against the real database and the real

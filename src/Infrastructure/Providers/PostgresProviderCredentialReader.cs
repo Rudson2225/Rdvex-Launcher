@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Providers;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Persistence.Entities;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Providers;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence.Entities;
 
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 /// <summary>
 /// Reads provider keys out of <c>provider_credentials</c>, decrypting them at the
@@ -20,7 +20,7 @@ namespace RedeNerd.Infrastructure.Providers;
 /// key" without the panel ever being able to display the value.
 /// </summary>
 public sealed class PostgresProviderCredentialReader(
-    IDbContextFactory<RedeNerdDbContext> dbFactory,
+    IDbContextFactory<RdvexDbContext> dbFactory,
     ISecretProtector protector,
     IClock clock,
     ILogger<PostgresProviderCredentialReader> logger) : IProviderCredentialReader

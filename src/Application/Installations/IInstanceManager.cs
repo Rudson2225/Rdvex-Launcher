@@ -1,8 +1,8 @@
-using RedeNerd.Domain.Installations;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Installations;
+using Rdvex.Domain.Instances;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Installations;
+namespace Rdvex.Application.Installations;
 
 /// <summary>
 /// The instance lifecycle, as one surface: install, update, repair, back up, restore,

@@ -1,4 +1,4 @@
-namespace RedeNerd.Application.Modpacks;
+namespace Rdvex.Application.Modpacks;
 
 /// <summary>
 /// Options for the loader catalogue: the metadata roots it consults.

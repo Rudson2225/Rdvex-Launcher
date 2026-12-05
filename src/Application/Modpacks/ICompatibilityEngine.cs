@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Application.Instances;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Domain.Instances;
+using Rdvex.Application.Instances;
 
-namespace RedeNerd.Application.Modpacks;
+namespace Rdvex.Application.Modpacks;
 
 /// <summary>
 /// Avalia a compatibilidade de uma instância/modpack com o ambiente de execução.

@@ -1,12 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using RedeNerd.Api.Contracts;
-using RedeNerd.Api.Infrastructure;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Authorization;
+using Rdvex.Api.Contracts;
+using Rdvex.Api.Infrastructure;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Authorization;
 
-namespace RedeNerd.Api.Controllers;
+namespace Rdvex.Api.Controllers;
 
 /// <summary>
 /// Reading and administering provider sources.

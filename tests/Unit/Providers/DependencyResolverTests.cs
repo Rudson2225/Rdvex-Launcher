@@ -1,12 +1,12 @@
 using FluentAssertions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using RedeNerd.Application.Modpacks;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Modpacks;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Providers;
+namespace Rdvex.UnitTests.Providers;
 
 /// <summary>
 /// Tests for <see cref="DependencyResolver"/> graph resolution.

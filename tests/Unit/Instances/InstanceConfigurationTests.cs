@@ -1,7 +1,7 @@
-using RedeNerd.Domain.Instances;
+using Rdvex.Domain.Instances;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Instances;
+namespace Rdvex.UnitTests.Instances;
 
 public sealed class InstanceConfigurationTests
 {

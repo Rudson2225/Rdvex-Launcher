@@ -18,7 +18,7 @@ Launcher.Core fetches catalogue and manifests from backend via real HTTP impleme
 - **D-03:** Microsoft.Extensions.Http added to Desktop for AddHttpClient — replaces the hand-new'd pattern for the API client only; the download HttpClient is untouched — **Reversibility:** reversible
 
 ### Backend URL Configuration
-- **D-04:** First config story for Desktop: appsettings.json carrying Api:BaseUrl (default http://localhost:5000), overridable by REDENERD_API_URL env var — **Reversibility:** costly — shipped config file becomes user-visible surface
+- **D-04:** First config story for Desktop: appsettings.json carrying Api:BaseUrl (default http://localhost:5000), overridable by RDVEX_API_URL env var — **Reversibility:** costly — shipped config file becomes user-visible surface
 - **D-05:** No full Options-pattern ceremony in Desktop — read once at startup into the typed client registration — **Reversibility:** reversible
 
 ### Unimplemented Endpoints (v2: GetNews / GetServers / GetCommunityLinks)
@@ -63,18 +63,18 @@ Launcher.Core fetches catalogue and manifests from backend via real HTTP impleme
 - `src/Domain/Modpacks/ModpackFile.cs` — ModpackFile, FileHash, HashProvenance
 
 ### Launcher Core Contracts (API Consumer)
-- `apps/launcher/RedeNerd.Launcher.Core/Abstractions/Api/ILauncherApi.cs` — GetManifestAsync, SearchModpacksAsync, GetModpackAsync, GetVersionsAsync, GetNewsAsync, GetServersAsync, GetCommunityLinksAsync
-- `apps/launcher/RedeNerd.Launcher.Core/Abstractions/Api/CataloguePage.cs` — ModpackSummary, ModpackDetail, ModpackVersionSummary
-- `apps/launcher/RedeNerd.Launcher.Core/Domain/Manifest/LauncherManifest.cs` — Instance manifest schema
-- `apps/launcher/RedeNerd.Launcher.Core/Domain/Manifest/ManifestFileEntry.cs` — Manifest file entry
-- `apps/launcher/RedeNerd.Launcher.Core/Application/Manifests/ManifestService.cs` — Canonical serialization, ContentHash computation
-- `apps/launcher/RedeNerd.Launcher.Core/Api/LauncherCore.cs` — FetchManifestAsync, InstallAsync, ListInstancesAsync
-- `apps/launcher/RedeNerd.Launcher.Core/Api/LauncherCoreOptions.cs` — Api property (nullable ILauncherApi)
+- `apps/launcher/Rdvex.Launcher.Core/Abstractions/Api/ILauncherApi.cs` — GetManifestAsync, SearchModpacksAsync, GetModpackAsync, GetVersionsAsync, GetNewsAsync, GetServersAsync, GetCommunityLinksAsync
+- `apps/launcher/Rdvex.Launcher.Core/Abstractions/Api/CataloguePage.cs` — ModpackSummary, ModpackDetail, ModpackVersionSummary
+- `apps/launcher/Rdvex.Launcher.Core/Domain/Manifest/LauncherManifest.cs` — Instance manifest schema
+- `apps/launcher/Rdvex.Launcher.Core/Domain/Manifest/ManifestFileEntry.cs` — Manifest file entry
+- `apps/launcher/Rdvex.Launcher.Core/Application/Manifests/ManifestService.cs` — Canonical serialization, ContentHash computation
+- `apps/launcher/Rdvex.Launcher.Core/Api/LauncherCore.cs` — FetchManifestAsync, InstallAsync, ListInstancesAsync
+- `apps/launcher/Rdvex.Launcher.Core/Api/LauncherCoreOptions.cs` — Api property (nullable ILauncherApi)
 
 ### Launcher Core Existing Infrastructure
-- `apps/launcher/RedeNerd.Launcher.Desktop/Program.cs` — DI container, NullLauncherApi registration
-- `apps/launcher/RedeNerd.Launcher.Desktop/Platform/Linux/NullLauncherApi.cs` — Current empty implementation returning empty lists
-- `apps/launcher/RedeNerd.Launcher.Core/Infrastructure/Downloads/HttpDownloadManager.cs` — Separate HttpClient for downloads (untouched this phase)
+- `apps/launcher/Rdvex.Launcher.Desktop/Program.cs` — DI container, NullLauncherApi registration
+- `apps/launcher/Rdvex.Launcher.Desktop/Platform/Linux/NullLauncherApi.cs` — Current empty implementation returning empty lists
+- `apps/launcher/Rdvex.Launcher.Core/Infrastructure/Downloads/HttpDownloadManager.cs` — Separate HttpClient for downloads (untouched this phase)
 
 ### Architecture Constraints
 - `.planning/codebase/ARCHITECTURE.md` §7 — HTTP adapter is the only place route/JSON knowledge exists

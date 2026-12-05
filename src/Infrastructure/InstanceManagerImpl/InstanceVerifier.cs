@@ -7,12 +7,12 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Installations;
-using RedeNerd.Domain.Installations;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Installations;
+using Rdvex.Domain.Installations;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 public sealed class InstanceVerifier : IInstanceVerifier
 {

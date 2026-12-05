@@ -3,11 +3,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Persistence.Entities;
+using Rdvex.Application.Abstractions;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence.Entities;
 
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 public sealed class ProviderStateOptions
 {
@@ -49,7 +49,7 @@ public sealed class PostgresProviderStateStore(
     public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<RedeNerdDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<RdvexDbContext>();
 
         var rows = await db.ProviderStates
             .AsNoTracking()
@@ -75,7 +75,7 @@ public sealed class PostgresProviderStateStore(
         ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
 
         await using var scope = scopes.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<RedeNerdDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<RdvexDbContext>();
         var now = clock.UtcNow;
 
         var row = await db.ProviderStates.FirstOrDefaultAsync(p => p.ProviderId == providerId, cancellationToken);

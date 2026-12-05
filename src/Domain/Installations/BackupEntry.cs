@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Domain.Installations;
+namespace Rdvex.Domain.Installations;
 
 public enum InstanceState
 {

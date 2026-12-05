@@ -1,4 +1,4 @@
-namespace RedeNerd.Infrastructure.Java;
+namespace Rdvex.Infrastructure.Java;
 
 /// <summary>
 /// How the Java resolver looks for runtimes, and whether it may fetch one.

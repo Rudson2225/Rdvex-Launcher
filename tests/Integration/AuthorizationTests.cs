@@ -3,11 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Mime;
 using System.Text;
-using RedeNerd.Api.Contracts;
-using RedeNerd.Domain.Identity;
+using Rdvex.Api.Contracts;
+using Rdvex.Domain.Identity;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// Who may do what, asserted against the real authorization pipeline.

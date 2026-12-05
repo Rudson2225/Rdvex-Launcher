@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Installations;
+using Rdvex.Domain.Installations;
 
-namespace RedeNerd.Application.Installations;
+namespace Rdvex.Application.Installations;
 
 /// <summary>
 /// Checks what an instance actually has on disk against what its manifest claims.

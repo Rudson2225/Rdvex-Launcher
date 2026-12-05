@@ -1,7 +1,7 @@
-using RedeNerd.Api.Middleware;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Api.Middleware;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.Api.Infrastructure;
+namespace Rdvex.Api.Infrastructure;
 
 /// <summary>
 /// The HTTP implementation of the request-context port.

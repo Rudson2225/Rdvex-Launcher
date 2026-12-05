@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.DownloadEngine;
+namespace Rdvex.Application.DownloadEngine;
 
 /// <summary>
 /// Turns a provider's <see cref="ModpackVersion"/> into the concrete file list that

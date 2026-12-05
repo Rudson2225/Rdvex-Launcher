@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Modpacks;
+namespace Rdvex.Domain.Modpacks;
 
 /// <summary>
 /// A modpack as the rest of the system understands it, regardless of provider.

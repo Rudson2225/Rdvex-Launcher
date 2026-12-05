@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.Marshalling;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 /// <summary>
 /// Creates hard links, so copying an instance into a backup does not duplicate its bytes.

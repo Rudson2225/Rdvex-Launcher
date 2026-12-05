@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// SearchModpacks endpoint verification against a real Network provider dataset.
@@ -123,7 +123,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
     {
         var client = await fixture.CreateAnonymousClientAsync();
 
-        // Search for "essentials" should match "Rede Nerd Essentials"
+        // Search for "essentials" should match "Rdvex Essentials"
         using var response = await client.GetAsync(
             "/api/modpacks/search?query=essentials",
             TestContext.Current.CancellationToken);
@@ -138,7 +138,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         Assert.Equal(1, totalHits);
         Assert.Equal(1, items.GetArrayLength());
-        Assert.Equal("Rede Nerd Essentials", items[0].GetProperty("project").GetProperty("name").GetString());
+        Assert.Equal("Rdvex Essentials", items[0].GetProperty("project").GetProperty("name").GetString());
     }
 
     [Fact]
@@ -219,11 +219,11 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var items = doc.RootElement.GetProperty("items");
         Assert.Equal(2, items.GetArrayLength());
 
-        // First should be "Rede Nerd All In One" (1280 downloads) then "Essentials" (640)
+        // First should be "Rdvex All In One" (1280 downloads) then "Essentials" (640)
         var firstName = items[0].GetProperty("project").GetProperty("name").GetString();
         var secondName = items[1].GetProperty("project").GetProperty("name").GetString();
-        Assert.Equal("Rede Nerd All In One", firstName);
-        Assert.Equal("Rede Nerd Essentials", secondName);
+        Assert.Equal("Rdvex All In One", firstName);
+        Assert.Equal("Rdvex Essentials", secondName);
     }
 
     [Fact]
@@ -390,7 +390,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         // Verify canonical ModpackProject fields
         Assert.True(project.TryGetProperty("id", out _));
         Assert.True(project.TryGetProperty("name", out _));
-        Assert.Equal("Rede Nerd Essentials", project.GetProperty("name").GetString());
+        Assert.Equal("Rdvex Essentials", project.GetProperty("name").GetString());
         Assert.True(project.TryGetProperty("slug", out _));
         Assert.True(project.TryGetProperty("description", out _));
         Assert.True(project.TryGetProperty("authors", out _));
@@ -406,7 +406,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         Assert.True(id.TryGetProperty("providerId", out var providerId));
         Assert.True(id.TryGetProperty("externalId", out var externalId));
         Assert.Equal("network", providerId.GetString());
-        Assert.Equal("rede-nerd-essentials", externalId.GetString());
+        Assert.Equal("rdvex-essentials", externalId.GetString());
 
         // Verify ModpackLoader serializes as string enum
         var loaders = project.GetProperty("loaders");
@@ -450,7 +450,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var client = await fixture.CreateAnonymousClientAsync();
 
         using var response = await client.GetAsync(
-            "/api/modpacks/rede-nerd-essentials/versions",
+            "/api/modpacks/rdvex-essentials/versions",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -544,7 +544,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         // First get versions to find a valid version ID
         using var versionsResponse = await client.GetAsync(
-            "/api/modpacks/rede-nerd-essentials/versions",
+            "/api/modpacks/rdvex-essentials/versions",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, versionsResponse.StatusCode);
@@ -556,7 +556,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         // Now get the manifest
         using var response = await client.GetAsync(
-            $"/api/modpacks/rede-nerd-essentials/versions/{versionId}/manifest",
+            $"/api/modpacks/rdvex-essentials/versions/{versionId}/manifest",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -574,7 +574,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var instanceIdStr = instanceId.GetString();
         Assert.NotNull(instanceIdStr);
         Assert.StartsWith("cat-network-", instanceIdStr);
-        Assert.Contains("rede-nerd-essentials", instanceIdStr);
+        Assert.Contains("rdvex-essentials", instanceIdStr);
         Assert.Contains(versionId!, instanceIdStr);
 
         // Verify InstanceId format per InstanceIdRule
@@ -583,7 +583,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         Assert.True(manifest.TryGetProperty("instanceName", out var instanceName));
         var instanceNameStr = instanceName.GetString();
         Assert.NotNull(instanceNameStr);
-        Assert.StartsWith("Rede Nerd Essentials ", instanceNameStr);
+        Assert.StartsWith("Rdvex Essentials ", instanceNameStr);
 
         Assert.True(manifest.TryGetProperty("minecraftVersion", out var minecraftVersion));
         Assert.False(string.IsNullOrWhiteSpace(minecraftVersion.GetString()));
@@ -654,7 +654,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var client = await fixture.CreateAnonymousClientAsync();
 
         using var response = await client.GetAsync(
-            "/api/modpacks/rede-nerd-essentials/versions/nonexistent-version/manifest",
+            "/api/modpacks/rdvex-essentials/versions/nonexistent-version/manifest",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -679,7 +679,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
 
         // Get manifest
         using var versionsResponse = await client.GetAsync(
-            "/api/modpacks/rede-nerd-essentials/versions",
+            "/api/modpacks/rdvex-essentials/versions",
             TestContext.Current.CancellationToken);
 
         var versionsJson = await versionsResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
@@ -687,7 +687,7 @@ public sealed class ModpackCatalogueTests(AuthApiFixture fixture) : IAsyncLifeti
         var versionId = versionsDoc.RootElement[0].GetProperty("externalVersionId").GetString();
 
         using var response = await client.GetAsync(
-            $"/api/modpacks/rede-nerd-essentials/versions/{versionId}/manifest",
+            $"/api/modpacks/rdvex-essentials/versions/{versionId}/manifest",
             TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

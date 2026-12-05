@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Instances;
+namespace Rdvex.Domain.Instances;
 
 /// <summary>
 /// Definition of a modpack to be installed. Used by the modpack installation

@@ -1,6 +1,6 @@
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.UnitTests.Providers;
+namespace Rdvex.UnitTests.Providers;
 
 /// <summary>
 /// A clock the test moves by hand.

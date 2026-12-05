@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace RedeNerd.Domain.Modpacks;
+namespace Rdvex.Domain.Modpacks;
 
 /// <summary>
 /// A provider-scoped identity. Two projects that happen to share a numeric id

@@ -1,6 +1,6 @@
-using RedeNerd.Application.Providers;
+using Rdvex.Application.Providers;
 
-namespace RedeNerd.Infrastructure.Providers.Http;
+namespace Rdvex.Infrastructure.Providers.Http;
 
 /// <summary>
 /// Paces every request to a provider and reports what the provider says about its own

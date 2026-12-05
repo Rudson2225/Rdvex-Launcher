@@ -2,10 +2,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Modpacks;
+namespace Rdvex.Application.Modpacks;
 
 /// <summary>
 /// Catalogue of real, published mod loader releases, answered from each

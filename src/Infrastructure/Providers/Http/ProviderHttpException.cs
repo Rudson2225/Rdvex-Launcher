@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using RedeNerd.Application.Providers;
+using Rdvex.Application.Providers;
 
-namespace RedeNerd.Infrastructure.Providers.Http;
+namespace Rdvex.Infrastructure.Providers.Http;
 
 /// <summary>
 /// An error from a third-party provider, already normalised.

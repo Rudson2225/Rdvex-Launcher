@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using RedeNerd.Api.Infrastructure;
-using RedeNerd.Api.Contracts;
-using RedeNerd.Application.Users;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Authorization;
-using AuditLogResponse = RedeNerd.Api.Contracts.AuditLogResponse;
+using Rdvex.Api.Infrastructure;
+using Rdvex.Api.Contracts;
+using Rdvex.Application.Users;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Authorization;
+using AuditLogResponse = Rdvex.Api.Contracts.AuditLogResponse;
 
-namespace RedeNerd.Api.Controllers;
+namespace Rdvex.Api.Controllers;
 
 /// <summary>
 /// The administrative surface.
@@ -114,7 +114,7 @@ public sealed class AdminController(IUserAdminService users) : ControllerBase
     private static ProblemDetails Problem(string? detail, string type) => new()
     {
         Detail = detail,
-        Type = $"https://redenerd.example/problemas/{type}",
+        Type = $"https://rdvex.example/problemas/{type}",
         Title = type,
     };
 }

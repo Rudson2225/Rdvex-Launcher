@@ -1,7 +1,7 @@
 using System.Text.Json;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.Providers.Network;
+namespace Rdvex.Infrastructure.Providers.Network;
 
 /// <summary>
 /// The jsonb representation of a file's digests, as stored in

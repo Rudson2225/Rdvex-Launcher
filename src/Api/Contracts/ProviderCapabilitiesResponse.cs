@@ -1,4 +1,4 @@
-namespace RedeNerd.Api.Contracts;
+namespace Rdvex.Api.Contracts;
 
 public sealed record ProviderCapabilitiesResponse(
     bool Search,

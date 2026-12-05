@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Instances;
+using Rdvex.Domain.Instances;
 
-namespace RedeNerd.Application.Instances;
+namespace Rdvex.Application.Instances;
 
 /// <summary>
 /// Abstraction for mod loader integration (Forge, Fabric, NeoForge, etc.).

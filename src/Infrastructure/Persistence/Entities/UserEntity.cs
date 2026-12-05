@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Identity;
+using Rdvex.Domain.Identity;
 
-namespace RedeNerd.Infrastructure.Persistence.Entities;
+namespace Rdvex.Infrastructure.Persistence.Entities;
 
 /// <summary>
 /// Persistence shape of an account.

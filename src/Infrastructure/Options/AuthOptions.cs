@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.Extensions.Options;
 
-namespace RedeNerd.Infrastructure.Options;
+namespace Rdvex.Infrastructure.Options;
 
 /// <summary>
 /// How long a password is held, how long a session lives, how hard the lockout
@@ -117,10 +117,10 @@ public sealed class JwtOptions
     public const string SectionName = "Jwt";
 
     /// <summary>Issuer claim. Identifies this deployment, and is validated on the way back in.</summary>
-    public string Issuer { get; set; } = "redenerd-api";
+    public string Issuer { get; set; } = "rdvex-api";
 
     /// <summary>Audience claim. Identifies the client the token is for.</summary>
-    public string Audience { get; set; } = "redenerd-client";
+    public string Audience { get; set; } = "rdvex-client";
 
     /// <summary>HMAC-SHA256 signing key, at least 32 bytes. From env or user-secrets, never from appsettings.json.</summary>
     public string? SigningKey { get; set; }

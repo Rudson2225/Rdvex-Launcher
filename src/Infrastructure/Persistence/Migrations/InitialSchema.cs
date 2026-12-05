@@ -9,9 +9,9 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations.Builders;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
-namespace RedeNerd.Infrastructure.Persistence.Migrations;
+namespace Rdvex.Infrastructure.Persistence.Migrations;
 
-[DbContext(typeof(RedeNerdDbContext))]
+[DbContext(typeof(RdvexDbContext))]
 [Migration("20260925214753_InitialSchema")]
 public class InitialSchema : Migration
 {
@@ -517,7 +517,7 @@ public class InitialSchema : Migration
 	{
 		RelationalModelBuilderExtensions.HasDefaultSchema(modelBuilder, "public").HasAnnotation("ProductVersion", (object)"10.0.12").HasAnnotation("Relational:MaxIdentifierLength", (object)63);
 		NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.AuditLogEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.AuditLogEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<long>(b.Property<long>("Id").ValueGeneratedOnAdd(), "bigint");
 			NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn<long>(b.Property<long>("Id"));
@@ -538,7 +538,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "UserId", "CreatedAt" }), "ix_audit_logs_user_created");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "audit_logs", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.CommunityLinkEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.CommunityLinkEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<DateTimeOffset>(b.Property<DateTimeOffset>("CreatedAt"), "timestamp with time zone");
@@ -553,7 +553,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "Enabled", "SortOrder" }), "ix_community_links_enabled_order");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "community_links", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ModpackFileEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ModpackFileEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("DownloadUrl").HasMaxLength(2048), "character varying(2048)");
@@ -570,7 +570,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "VersionId", "Path" }).IsUnique(true), "ix_modpack_files_version_path");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "modpack_files", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ModpackProjectEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ModpackProjectEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<DateTimeOffset>(b.Property<DateTimeOffset>("CreatedAt"), "timestamp with time zone");
@@ -596,7 +596,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "ProviderId", "ExternalId" }).IsUnique(true), "ix_modpack_projects_provider_external");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "modpack_projects", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ModpackVersionEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ModpackVersionEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("Changelog"), "text");
@@ -615,7 +615,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "ProjectId", "PublishedAt" }).IsDescending(new bool[2] { false, true }), "ix_modpack_versions_project_published");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "modpack_versions", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.NetworkServerEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.NetworkServerEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("Address").IsRequired(true).HasMaxLength(255), "character varying(255)");
@@ -641,7 +641,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "IsVisible", "SortOrder" }), "ix_network_servers_visible_order");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "network_servers", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.NewsPostEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.NewsPostEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("AuthorName").HasMaxLength(128), "character varying(128)");
@@ -663,7 +663,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "IsPinned", "PublishedAt" }), "ix_news_posts_pinned_published");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "news_posts", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.PasswordResetTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.PasswordResetTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<DateTimeOffset>(b.Property<DateTimeOffset>("CreatedAt"), "timestamp with time zone");
@@ -678,7 +678,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[1] { "UserId" }), "ix_password_reset_user");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "password_reset_tokens", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ProviderCredentialEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ProviderCredentialEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<DateTimeOffset>(b.Property<DateTimeOffset>("CreatedAt"), "timestamp with time zone");
@@ -693,7 +693,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "ProviderId", "Label" }), "ix_provider_credentials_provider");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "provider_credentials", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ProviderStateEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ProviderStateEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("ProviderId").HasMaxLength(64), "character varying(64)");
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("DisplayName").HasMaxLength(128), "character varying(128)");
@@ -705,7 +705,7 @@ public class InitialSchema : Migration
 			b.HasIndex(new string[1] { "UpdatedByUserId" });
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "provider_states", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.RefreshTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.RefreshTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<DateTimeOffset>(b.Property<DateTimeOffset>("CreatedAt"), "timestamp with time zone");
@@ -724,7 +724,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "UserId", "FamilyId" }), "ix_refresh_tokens_user_family");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "refresh_tokens", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.TwoFactorRecoveryCodeEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.TwoFactorRecoveryCodeEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("CodeHash").IsRequired(true).HasMaxLength(1024), "character varying(1024)");
@@ -735,7 +735,7 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[2] { "UserId", "UsedAt" }), "ix_2fa_recovery_user");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "two_factor_recovery_codes", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.UserEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			RelationalPropertyBuilderExtensions.HasColumnType<Guid>(b.Property<Guid>("Id").ValueGeneratedOnAdd(), "uuid");
 			RelationalPropertyBuilderExtensions.HasColumnType<string>(b.Property<string>("AvatarUrl").HasMaxLength(2048), "character varying(2048)");
@@ -760,68 +760,68 @@ public class InitialSchema : Migration
 			RelationalIndexBuilderExtensions.HasDatabaseName(b.HasIndex(new string[1] { "UserName" }).IsUnique(true), "ix_users_user_name");
 			RelationalEntityTypeBuilderExtensions.ToTable(b, "users", "public");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ModpackFileEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ModpackFileEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.ModpackVersionEntity", "Version").WithMany("Files").HasForeignKey(new string[1] { "VersionId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.ModpackVersionEntity", "Version").WithMany("Files").HasForeignKey(new string[1] { "VersionId" })
 				.OnDelete((DeleteBehavior)3)
 				.IsRequired(true);
 			b.Navigation("Version");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ModpackVersionEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ModpackVersionEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.ModpackProjectEntity", "Project").WithMany("Versions").HasForeignKey(new string[1] { "ProjectId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.ModpackProjectEntity", "Project").WithMany("Versions").HasForeignKey(new string[1] { "ProjectId" })
 				.OnDelete((DeleteBehavior)3)
 				.IsRequired(true);
 			b.Navigation("Project");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.NewsPostEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.NewsPostEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", "UpdatedByUser").WithMany((string)null).HasForeignKey(new string[1] { "UpdatedByUserId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.UserEntity", "UpdatedByUser").WithMany((string)null).HasForeignKey(new string[1] { "UpdatedByUserId" })
 				.OnDelete((DeleteBehavior)2);
 			b.Navigation("UpdatedByUser");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.PasswordResetTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.PasswordResetTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", "User").WithMany((string)null).HasForeignKey(new string[1] { "UserId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.UserEntity", "User").WithMany((string)null).HasForeignKey(new string[1] { "UserId" })
 				.OnDelete((DeleteBehavior)3)
 				.IsRequired(true);
 			b.Navigation("User");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ProviderCredentialEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ProviderCredentialEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", "CreatedByUser").WithMany((string)null).HasForeignKey(new string[1] { "CreatedByUserId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.UserEntity", "CreatedByUser").WithMany((string)null).HasForeignKey(new string[1] { "CreatedByUserId" })
 				.OnDelete((DeleteBehavior)2);
 			b.Navigation("CreatedByUser");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ProviderStateEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ProviderStateEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", "UpdatedByUser").WithMany((string)null).HasForeignKey(new string[1] { "UpdatedByUserId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.UserEntity", "UpdatedByUser").WithMany((string)null).HasForeignKey(new string[1] { "UpdatedByUserId" })
 				.OnDelete((DeleteBehavior)2);
 			b.Navigation("UpdatedByUser");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.RefreshTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.RefreshTokenEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", "User").WithMany("RefreshTokens").HasForeignKey(new string[1] { "UserId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.UserEntity", "User").WithMany("RefreshTokens").HasForeignKey(new string[1] { "UserId" })
 				.OnDelete((DeleteBehavior)3)
 				.IsRequired(true);
 			b.Navigation("User");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.TwoFactorRecoveryCodeEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.TwoFactorRecoveryCodeEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
-			b.HasOne("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", "User").WithMany("RecoveryCodes").HasForeignKey(new string[1] { "UserId" })
+			b.HasOne("Rdvex.Infrastructure.Persistence.Entities.UserEntity", "User").WithMany("RecoveryCodes").HasForeignKey(new string[1] { "UserId" })
 				.OnDelete((DeleteBehavior)3)
 				.IsRequired(true);
 			b.Navigation("User");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ModpackProjectEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ModpackProjectEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			b.Navigation("Versions");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.ModpackVersionEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.ModpackVersionEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			b.Navigation("Files");
 		}));
-		modelBuilder.Entity("RedeNerd.Infrastructure.Persistence.Entities.UserEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
+		modelBuilder.Entity("Rdvex.Infrastructure.Persistence.Entities.UserEntity", (Action<EntityTypeBuilder>)((EntityTypeBuilder b) =>
 		{
 			b.Navigation("RecoveryCodes");
 			b.Navigation("RefreshTokens");

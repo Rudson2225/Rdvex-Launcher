@@ -2,10 +2,10 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RedeNerd.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// The auth rate limit, at a limit a test can actually reach.
@@ -62,15 +62,15 @@ public sealed class RateLimitFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _savedTestConnection = Environment.GetEnvironmentVariable("REDENERD_TEST_POSTGRES");
+        _savedTestConnection = Environment.GetEnvironmentVariable("RDVEX_TEST_POSTGRES");
 
         var baseConnection = _savedTestConnection ?? PostgresFixture.DefaultConnectionString;
         var dedicated = new Npgsql.NpgsqlConnectionStringBuilder(baseConnection)
         {
-            Database = "redenerd_test_rate",
+            Database = "rdvex_test_rate",
         }.ConnectionString;
 
-        Environment.SetEnvironmentVariable("REDENERD_TEST_POSTGRES", dedicated);
+        Environment.SetEnvironmentVariable("RDVEX_TEST_POSTGRES", dedicated);
 
         _db = new PostgresFixture();
         await _db.InitializeAsync();
@@ -100,21 +100,21 @@ public sealed class RateLimitFixture : IAsyncLifetime
             await _db.DisposeAsync();
         }
 
-        Environment.SetEnvironmentVariable("REDENERD_TEST_POSTGRES", _savedTestConnection);
+        Environment.SetEnvironmentVariable("RDVEX_TEST_POSTGRES", _savedTestConnection);
     }
 
-    public async Task<T> WithDbAsync<T>(Func<RedeNerdDbContext, Task<T>> action)
+    public async Task<T> WithDbAsync<T>(Func<RdvexDbContext, Task<T>> action)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
 
-        return await action(scope.ServiceProvider.GetRequiredService<RedeNerdDbContext>());
+        return await action(scope.ServiceProvider.GetRequiredService<RdvexDbContext>());
     }
 
-    public async Task WithDbAsync(Func<RedeNerdDbContext, Task> action)
+    public async Task WithDbAsync(Func<RdvexDbContext, Task> action)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
 
-        await action(scope.ServiceProvider.GetRequiredService<RedeNerdDbContext>());
+        await action(scope.ServiceProvider.GetRequiredService<RdvexDbContext>());
     }
 }
 

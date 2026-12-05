@@ -9,7 +9,7 @@ last_mapped_at: 2026-10-04
 ## Directory Layout
 
 ```
-/mnt/ssd-extra/projetos/03. Rede Nerd/
+/mnt/ssd-extra/projetos/03. Rdvex/
 ├── .editorconfig                    # EditorConfig (indentation, line endings)
 ├── .git/                            # Git repository
 ├── .pgdata/                         # PostgreSQL data (local dev)
@@ -17,24 +17,24 @@ last_mapped_at: 2026-10-04
 ├── .vscode/                         # VS Code settings
 ├── Directory.Build.props            # Shared MSBuild properties (all projects)
 ├── Directory.Packages.props         # Centralized package versions (NuGet)
-├── RedeNerd.sln                     # Solution file (17 projects)
+├── Rdvex.sln                     # Solution file (17 projects)
 ├── _evidencia/                      # Evidence/screenshots (non-code)
 ├── apps/                            # Desktop/mobile applications
 │   └── launcher/
-│       ├── RedeNerd.Launcher.Core/         # Launcher core library (platform-agnostic)
+│       ├── Rdvex.Launcher.Core/         # Launcher core library (platform-agnostic)
 │       │   ├── Abstractions/               # Platform interfaces (IPlatform, IFileSystem, etc.)
 │       │   ├── Api/                        # LauncherCore facade + options
 │       │   ├── Application/                # Use cases (InstanceInstaller, JavaRuntimeSelector, etc.)
 │       │   ├── Domain/                     # Domain models (Instance, Manifest, Hash, Errors)
 │       │   ├── Infrastructure/             # Implementations (HttpDownloadManager, SystemFileSystem, etc.)
-│       │   └── RedeNerd.Launcher.Core.csproj
-│       └── RedeNerd.Launcher.Desktop/      # Avalonia desktop application
+│       │   └── Rdvex.Launcher.Core.csproj
+│       └── Rdvex.Launcher.Desktop/      # Avalonia desktop application
 │           ├── Platform/Linux/             # Linux platform adapters
 │           ├── Views/                      # Avalonia windows (MainWindow.cs)
 │           ├── ViewModels/                 # MVVM view models (MainWindowViewModel, InstanceItem)
 │           ├── Program.cs                  # Avalonia bootstrap + DI composition
 │           ├── App.cs                      # AppBuilder + ServiceProvider holder
-│           └── RedeNerd.Launcher.Desktop.csproj
+│           └── Rdvex.Launcher.Desktop.csproj
 ├── scripts/                          # Utility scripts (if any)
 ├── src/                              # Main solution source (API + backend)
 │   ├── Api/                          # ASP.NET Core Web API
@@ -43,7 +43,7 @@ last_mapped_at: 2026-10-04
 │   │   ├── Infrastructure/           # API-specific infra (RateLimiting, AuthSetup, HttpRequestContext)
 │   │   ├── Middleware/               # CorrelationIdMiddleware
 │   │   ├── Program.cs                # Entry point, DI, middleware, migration
-│   │   └── RedeNerd.Api.csproj
+│   │   └── Rdvex.Api.csproj
 │   ├── Application/                  # Application layer (use cases, abstractions)
 │   │   ├── Abstractions/             # Interfaces (IProviderExecutor, IAuthService, etc.)
 │   │   ├── Auth/                     # Auth commands/queries
@@ -54,7 +54,7 @@ last_mapped_at: 2026-10-04
 │   │   ├── Modpacks/                 # Search, dependency resolver, compatibility, catalogue
 │   │   ├── Providers/                # ProviderExecutor, circuit breaker
 │   │   ├── Users/                    # User handlers
-│   │   └── RedeNerd.Application.csproj
+│   │   └── Rdvex.Application.csproj
 │   ├── Domain/                       # Domain layer (canonical models)
 │   │   ├── Community/                # Community domain
 │   │   ├── Identity/                 # Identity domain
@@ -63,7 +63,7 @@ last_mapped_at: 2026-10-04
 │   │   ├── Modpacks/                 # ModpackProject, ModpackVersion, ModpackFile, ModpackId, etc.
 │   │   ├── News/                     # News domain
 │   │   ├── Servers/                  # Server domain
-│   │   └── RedeNerd.Domain.csproj
+│   │   └── Rdvex.Domain.csproj
 │   ├── Infrastructure/               # Infrastructure implementations
 │   │   ├── Auth/                     # JWT, Argon2, TOTP, Lockout, Token issuers
 │   │   ├── Authorization/            # PermissionRequirement, policies
@@ -78,7 +78,7 @@ last_mapped_at: 2026-10-04
 │   │   ├── Security/                 # Ed25519, DataProtection, PasswordHashAlgorithm
 │   │   ├── Users/                    # UserAdminService
 │   │   ├── InfrastructureServiceCollectionExtensions.cs  # AddInfrastructure()
-│   │   └── RedeNerd.Infrastructure.csproj
+│   │   └── Rdvex.Infrastructure.csproj
 │   └── Launcher/                     # (Empty placeholder - Launcher.Core is in apps/)
 │       └── Core/
 ├── tests/                            # Test projects
@@ -87,15 +87,15 @@ last_mapped_at: 2026-10-04
 │   │   ├── Identity/
 │   │   ├── Instances/
 │   │   ├── Providers/
-│   │   └── RedeNerd.UnitTests.csproj
+│   │   └── Rdvex.UnitTests.csproj
 │   ├── Integration/                  # Integration tests (API + real PostgreSQL)
 │   │   ├── Fixtures/                 # WebApplicationFactory, Respawn checkpoint
 │   │   ├── Controllers/              # Controller tests
-│   │   └── RedeNerd.IntegrationTests.csproj
+│   │   └── Rdvex.IntegrationTests.csproj
 │   ├── Contracts/                    # Provider contract tests (CurseForge compatibility)
-│   │   └── RedeNerd.ProviderContractTests.csproj
+│   │   └── Rdvex.ProviderContractTests.csproj
 │   └── Launcher/                     # Launcher Core tests
-│       └── RedeNerd.Launcher.Core.Tests.csproj
+│       └── Rdvex.Launcher.Core.Tests.csproj
 ```
 
 ## Directory Purposes
@@ -117,15 +117,15 @@ last_mapped_at: 2026-10-04
 
 **`src/Infrastructure/`**
 - **Purpose:** Implements Application abstractions; handles DB, external APIs, crypto, file I/O.
-- **Contains:** EF Core (`RedeNerdDbContext`, migrations), provider clients (`CurseForge`), auth (`AccessTokenIssuer`, `PasswordHasher`), download engine, instance manager, Java resolver, logging enricher.
-- **Key files:** `InfrastructureServiceCollectionExtensions.cs`, `Persistence/RedeNerdDbContext.cs`, `Providers/CurseForge/`, `Auth/AccessTokenIssuer.cs`, `DownloadEngine/HttpDownloader.cs`, `InstanceManagerImpl/InstanceManager.cs`.
+- **Contains:** EF Core (`RdvexDbContext`, migrations), provider clients (`CurseForge`), auth (`AccessTokenIssuer`, `PasswordHasher`), download engine, instance manager, Java resolver, logging enricher.
+- **Key files:** `InfrastructureServiceCollectionExtensions.cs`, `Persistence/RdvexDbContext.cs`, `Providers/CurseForge/`, `Auth/AccessTokenIssuer.cs`, `DownloadEngine/HttpDownloader.cs`, `InstanceManagerImpl/InstanceManager.cs`.
 
-**`apps/launcher/RedeNerd.Launcher.Core/`**
+**`apps/launcher/Rdvex.Launcher.Core/`**
 - **Purpose:** Platform-agnostic launcher logic (install, update, verify, Java, accounts). Reusable by any UI.
 - **Contains:** Mirrors clean architecture: `Abstractions/`, `Domain/`, `Application/`, `Infrastructure/`, `Api/LauncherCore.cs` (facade).
 - **Key files:** `Api/LauncherCore.cs`, `Api/LauncherCoreOptions.cs`, `Application/Instances/InstanceInstaller.cs`, `Application/Java/JavaRuntimeSelector.cs`, `Infrastructure/Downloads/HttpDownloadManager.cs`, `Abstractions/IPlatform.cs`.
 
-**`apps/launcher/RedeNerd.Launcher.Desktop/`**
+**`apps/launcher/Rdvex.Launcher.Desktop/`**
 - **Purpose:** Avalonia UI application, platform-specific adapters (Linux), DI composition for desktop.
 - **Contains:** `Program.cs` (Avalonia bootstrap), `App.cs`, `Views/MainWindow.cs`, `ViewModels/`, `Platform/Linux/` adapters.
 - **Key files:** `Program.cs`, `App.cs`, `Platform/Linux/LinuxPlatform.cs`, `Platform/Linux/LinuxJavaManager.cs`, `ViewModels/MainWindowViewModel.cs`.
@@ -149,8 +149,8 @@ last_mapped_at: 2026-10-04
 
 **Entry Points:**
 - `src/Api/Program.cs` — API entry point, middleware, DI, migration
-- `apps/launcher/RedeNerd.Launcher.Desktop/Program.cs` — Avalonia bootstrap, desktop DI
-- `apps/launcher/RedeNerd.Launcher.Core/Api/LauncherCore.cs` — Launcher facade (used by desktop)
+- `apps/launcher/Rdvex.Launcher.Desktop/Program.cs` — Avalonia bootstrap, desktop DI
+- `apps/launcher/Rdvex.Launcher.Core/Api/LauncherCore.cs` — Launcher facade (used by desktop)
 
 **Configuration:**
 - `Directory.Build.props` — Shared MSBuild props (TargetFramework net10.0, nullable, warnings as errors, test project detection)
@@ -160,8 +160,8 @@ last_mapped_at: 2026-10-04
 **Core Logic:**
 - Domain models: `src/Domain/Modpacks/ModpackProject.cs`, `ModpackVersion.cs`, `ModpackId.cs`, `FileHash.cs`
 - Application handlers: `src/Application/Modpacks/DependencyResolver.cs`, `CompatibilityEngine.cs`, `ProviderExecutor.cs`
-- Infrastructure implementations: `src/Infrastructure/Persistence/RedeNerdDbContext.cs`, `Providers/CurseForge/`, `Auth/`, `DownloadEngine/`
-- Launcher core: `apps/launcher/RedeNerd.Launcher.Core/Application/Instances/InstanceInstaller.cs`, `JavaRuntimeSelector.cs`, `Infrastructure/Downloads/HttpDownloadManager.cs`
+- Infrastructure implementations: `src/Infrastructure/Persistence/RdvexDbContext.cs`, `Providers/CurseForge/`, `Auth/`, `DownloadEngine/`
+- Launcher core: `apps/launcher/Rdvex.Launcher.Core/Application/Instances/InstanceInstaller.cs`, `JavaRuntimeSelector.cs`, `Infrastructure/Downloads/HttpDownloadManager.cs`
 
 **Testing:**
 - Unit: `tests/Unit/Domain/CanonicalModelTests.cs` (architecture guard)
@@ -184,9 +184,9 @@ last_mapped_at: 2026-10-04
 - **Platform directories:** `Platform/<OS>/` (`Platform/Linux/`, future `Platform/Windows/`, `Platform/Android/`)
 
 **Projects:**
-- **Format:** `RedeNerd.<Layer>` or `RedeNerd.<Layer>.<Feature>`
-- **Examples:** `RedeNerd.Domain`, `RedeNerd.Application`, `RedeNerd.Infrastructure`, `RedeNerd.Api`, `RedeNerd.Launcher.Core`, `RedeNerd.Launcher.Desktop`
-- **Tests:** `RedeNerd.UnitTests`, `RedeNerd.IntegrationTests`, `RedeNerd.ProviderContractTests`, `RedeNerd.Launcher.Core.Tests`
+- **Format:** `Rdvex.<Layer>` or `Rdvex.<Layer>.<Feature>`
+- **Examples:** `Rdvex.Domain`, `Rdvex.Application`, `Rdvex.Infrastructure`, `Rdvex.Api`, `Rdvex.Launcher.Core`, `Rdvex.Launcher.Desktop`
+- **Tests:** `Rdvex.UnitTests`, `Rdvex.IntegrationTests`, `Rdvex.ProviderContractTests`, `Rdvex.Launcher.Core.Tests`
 
 ## Where to Add New Code
 
@@ -209,8 +209,8 @@ last_mapped_at: 2026-10-04
 - Register in: `InfrastructureServiceCollectionExtensions.AddModpackProviders()` + `ProviderRegistry`
 
 **New Launcher Platform (e.g., Windows):**
-- Adapters: `apps/launcher/RedeNerd.Launcher.Desktop/Platform/Windows/` (`WindowsPlatform.cs`, `WindowsFileSystem.cs`, `WindowsJavaManager.cs`, `WindowsAccountManager.cs`, `WindowsProcessManager.cs`)
-- Register in: `apps/launcher/RedeNerd.Launcher.Desktop/Program.cs` (swap Linux for Windows)
+- Adapters: `apps/launcher/Rdvex.Launcher.Desktop/Platform/Windows/` (`WindowsPlatform.cs`, `WindowsFileSystem.cs`, `WindowsJavaManager.cs`, `WindowsAccountManager.cs`, `WindowsProcessManager.cs`)
+- Register in: `apps/launcher/Rdvex.Launcher.Desktop/Program.cs` (swap Linux for Windows)
 
 **New Test:**
 - Unit: `tests/Unit/<Layer>/<Type>Tests.cs` (xUnit + FluentAssertions)

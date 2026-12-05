@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RedeNerd.Infrastructure.Users;
+namespace Rdvex.Infrastructure.Users;
 
 /// <summary>
 /// Source-generated log messages for account administration.

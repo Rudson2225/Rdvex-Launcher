@@ -2,12 +2,12 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.Providers.RateLimiting;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Persistence.Entities;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.Providers.RateLimiting;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence.Entities;
 
-namespace RedeNerd.Infrastructure.Providers.Network;
+namespace Rdvex.Infrastructure.Providers.Network;
 
 /// <summary>
 /// Our own modpack catalogue, exposed as a provider like any other.
@@ -23,7 +23,7 @@ namespace RedeNerd.Infrastructure.Providers.Network;
 /// result page or one row in an instance manifest.
 /// </summary>
 public sealed class NetworkProvider(
-    IDbContextFactory<RedeNerdDbContext> dbFactory,
+    IDbContextFactory<RdvexDbContext> dbFactory,
     IProviderStateStore stateStore,
     ILogger<NetworkProvider> logger,
     IServiceScopeFactory scopeFactory) : IModpackProvider

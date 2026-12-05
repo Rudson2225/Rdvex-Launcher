@@ -1,4 +1,4 @@
-namespace RedeNerd.Application.DownloadEngine;
+namespace Rdvex.Application.DownloadEngine;
 
 /// <summary>
 /// The download cache, addressed by digest rather than by URL.

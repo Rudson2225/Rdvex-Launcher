@@ -6,26 +6,26 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Auth;
-using RedeNerd.Application.Providers;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Application.Installations;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.Auth;
-using RedeNerd.Infrastructure.Authorization;
-using RedeNerd.Infrastructure.Options;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Providers;
-using RedeNerd.Infrastructure.DownloadEngine;
-using RedeNerd.Infrastructure.Java;
-using RedeNerd.Infrastructure.InstanceManagerImpl;
-using RedeNerd.Infrastructure.Security;
-using RedeNerd.Infrastructure.Users;
-using RedeNerd.Application.Users;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Auth;
+using Rdvex.Application.Providers;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Application.Installations;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.Auth;
+using Rdvex.Infrastructure.Authorization;
+using Rdvex.Infrastructure.Options;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Providers;
+using Rdvex.Infrastructure.DownloadEngine;
+using Rdvex.Infrastructure.Java;
+using Rdvex.Infrastructure.InstanceManagerImpl;
+using Rdvex.Infrastructure.Security;
+using Rdvex.Infrastructure.Users;
+using Rdvex.Application.Users;
 
-namespace RedeNerd.Infrastructure;
+namespace Rdvex.Infrastructure;
 
 public static class InfrastructureServiceCollectionExtensions
 {
@@ -44,7 +44,7 @@ public static class InfrastructureServiceCollectionExtensions
         // rest. Persisted to disk (or a mounted volume in a container) so a restart
         // does not make every stored key unreadable.
         var dataProtection = services.AddDataProtection()
-            .SetApplicationName("RedeNerd");
+            .SetApplicationName("Rdvex");
 
         var keysPath = configuration["DataProtection:KeysPath"];
         if (!string.IsNullOrWhiteSpace(keysPath))
@@ -169,13 +169,13 @@ public static class InfrastructureServiceCollectionExtensions
             var options = configuration.GetSection(DatabaseOptions.SectionName).Get<DatabaseOptions>()
                 ?? new DatabaseOptions();
 
-            var connectionString = RedeNerdDbContextFactory.Resolve(configuration);
+            var connectionString = RdvexDbContextFactory.Resolve(configuration);
 
             dbOptions
                 .UseNpgsql(connectionString, npgsql => npgsql
                     .EnableRetryOnFailure(options.MaxRetryCount, TimeSpan.FromSeconds(5), errorCodesToAdd: null)
                     .CommandTimeout(options.CommandTimeoutSeconds)
-                    .MigrationsAssembly(typeof(RedeNerdDbContext).Assembly.FullName))
+                    .MigrationsAssembly(typeof(RdvexDbContext).Assembly.FullName))
 
                 // Detailed errors are for the developer. Sensitive data logging —
                 // which would print parameter values, passwords hashes included —
@@ -191,21 +191,21 @@ public static class InfrastructureServiceCollectionExtensions
         // on captive dependencies is the shortest explanation of why that breaks.
         //
         // The factory is registered first, and with the same options action, on
-        // purpose: both calls TryAdd `DbContextOptions<RedeNerdDbContext>`, so the
+        // purpose: both calls TryAdd `DbContextOptions<RdvexDbContext>`, so the
         // first one decides its lifetime. The factory is a singleton, the context is
         // scoped, and a singleton cannot take a scoped option — with the options
         // scoped, the container refuses to build as soon as scope validation is on
         // (Development, or any host that asks for it), taking the API down at
         // startup. Singleton options with a scoped context is the arrangement that
         // is valid in both directions.
-        services.AddDbContextFactory<RedeNerdDbContext>(ConfigureDbOptions);
-        services.AddDbContext<RedeNerdDbContext>(
+        services.AddDbContextFactory<RdvexDbContext>(ConfigureDbOptions);
+        services.AddDbContext<RdvexDbContext>(
             ConfigureDbOptions,
             ServiceLifetime.Scoped,
             ServiceLifetime.Singleton);
 
         services.AddScoped<DatabaseInitializer>();
-        services.AddHealthChecks().AddDbContextCheck<RedeNerdDbContext>(
+        services.AddHealthChecks().AddDbContextCheck<RdvexDbContext>(
             name: "postgresql",
             failureStatus: Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy,
             tags: ["ready"]);
@@ -279,7 +279,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddStackExchangeRedisCache(options =>
         {
             options.Configuration = redisConnection;
-            options.InstanceName = "redenerd:";
+            options.InstanceName = "rdvex:";
         });
 
         return services;

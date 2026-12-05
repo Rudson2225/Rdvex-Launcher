@@ -88,12 +88,12 @@ Backend exposes SearchModpacks, GetModpack, GetVersions, GetManifest endpoints u
 - `src/Infrastructure/Providers/CurseForge/` — CurseForgeProvider (if/when configured)
 
 ### Launcher Core Contracts (API Consumer)
-- `apps/launcher/RedeNerd.Launcher.Core/Abstractions/Api/ILauncherApi.cs` — GetManifestAsync, SearchModpacksAsync, GetModpackAsync, GetVersionsAsync
-- `apps/launcher/RedeNerd.Launcher.Core/Abstractions/Api/CataloguePage.cs` — ModpackSummary, ModpackDetail, ModpackVersionSummary
-- `apps/launcher/RedeNerd.Launcher.Core/Domain/Manifest/LauncherManifest.cs` — Instance manifest schema (SchemaVersion, InstanceId, InstanceName, MinecraftVersion, Loader, LoaderVersion, JavaMajorVersion, Files[], ContentHash, Provenance, IsPinned)
-- `apps/launcher/RedeNerd.Launcher.Core/Domain/Manifest/ManifestFileEntry.cs` — Manifest file entry (Path, Url, Size, Sha256, Sha512, IsRequired)
-- `apps/launcher/RedeNerd.Launcher.Core/Application/Manifests/ManifestService.cs` — Canonical serialization, ContentHash computation, validation rules
-- `apps/launcher/RedeNerd.Launcher.Core/Domain/Instances/InstanceIdRule.cs` — InstanceId validation rules (alphanumeric, hyphen, underscore, ≤64 chars)
+- `apps/launcher/Rdvex.Launcher.Core/Abstractions/Api/ILauncherApi.cs` — GetManifestAsync, SearchModpacksAsync, GetModpackAsync, GetVersionsAsync
+- `apps/launcher/Rdvex.Launcher.Core/Abstractions/Api/CataloguePage.cs` — ModpackSummary, ModpackDetail, ModpackVersionSummary
+- `apps/launcher/Rdvex.Launcher.Core/Domain/Manifest/LauncherManifest.cs` — Instance manifest schema (SchemaVersion, InstanceId, InstanceName, MinecraftVersion, Loader, LoaderVersion, JavaMajorVersion, Files[], ContentHash, Provenance, IsPinned)
+- `apps/launcher/Rdvex.Launcher.Core/Domain/Manifest/ManifestFileEntry.cs` — Manifest file entry (Path, Url, Size, Sha256, Sha512, IsRequired)
+- `apps/launcher/Rdvex.Launcher.Core/Application/Manifests/ManifestService.cs` — Canonical serialization, ContentHash computation, validation rules
+- `apps/launcher/Rdvex.Launcher.Core/Domain/Instances/InstanceIdRule.cs` — InstanceId validation rules (alphanumeric, hyphen, underscore, ≤64 chars)
 
 ### API Layer Conventions
 - `src/Api/Program.cs` — Middleware pipeline, JSON options (camelCase, enum as string), rate limiting, auth setup

@@ -3,13 +3,13 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RedeNerd.Application.Auth;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Persistence.Entities;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Application.Auth;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence.Entities;
+using Rdvex.Infrastructure.Security;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// Login, session rotation and the abuse controls, against a real database.
@@ -339,7 +339,7 @@ public sealed class AuthenticationFlowTests(AuthApiFixture fixture) : IAsyncLife
         await AuthApiFixture.LoginAsync(client, "lia");
 
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<RedeNerdDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<RdvexDbContext>();
         var auth = scope.ServiceProvider.GetRequiredService<IAuthService>();
 
         await auth.RequestPasswordResetAsync(

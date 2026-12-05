@@ -3,16 +3,16 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Application.Installations;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Installations;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Application.Installations;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Installations;
+using Rdvex.Domain.Instances;
+using Rdvex.Domain.Modpacks;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 [Collection(ApiTestGroup.Name)]
 public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetime
@@ -41,8 +41,8 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
 
         using var origin = new LocalArtifactServer();
 
-        var installedJar = Encoding.UTF8.GetBytes("rede-nerd-alpha 1.0.0 — pacote verificado");
-        var cataloguedJar = Encoding.UTF8.GetBytes("rede-nerd-alpha 1.0.1 — corpo publicado no catalogo");
+        var installedJar = Encoding.UTF8.GetBytes("rdvex-alpha 1.0.0 — pacote verificado");
+        var cataloguedJar = Encoding.UTF8.GetBytes("rdvex-alpha 1.0.1 — corpo publicado no catalogo");
 
         origin.Add("/packs/rn-alpha.jar", installedJar);
         var missingArtifactUrl = origin.UrlFor("/packs/rn-alpha-next.jar");
@@ -55,7 +55,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
         var store = services.GetRequiredService<IDownloadItemStore>();
 
         var projectId = ModpackId.Create(ModpackSource.Network, "rn-alpha");
-        const string instanceName = "Rede Nerd Alpha";
+        const string instanceName = "Rdvex Alpha";
         var instanceId = InstanceIdFor(projectId, instanceName, hashService);
         var instancesRoot = Path.Combine(Directory.GetCurrentDirectory(), "instances");
         var instancePath = Path.Combine(instancesRoot, instanceId);
@@ -115,7 +115,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
         {
             ProjectId = projectId,
             ExternalVersionId = "1.0.1",
-            Name = "Rede Nerd Alpha 1.0.1",
+            Name = "Rdvex Alpha 1.0.1",
             Files =
             [
                 new ModpackFile
@@ -207,7 +207,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
         var manifest = new InstanceManifest
         {
             InstanceId = instanceId,
-            InstanceName = "Rede Nerd Beta",
+            InstanceName = "Rdvex Beta",
             Files =
             [
                 ManifestEntryFor("mods/rn-beta-core.jar", coreJar, origin.UrlFor("/packs/rn-beta-core.jar")),
@@ -289,7 +289,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
         var planner = services.GetRequiredService<IDownloadPlanner>();
 
         var projectId = ModpackId.Create(ModpackSource.Network, "rn-gamma");
-        const string instanceName = "Rede Nerd Gamma";
+        const string instanceName = "Rdvex Gamma";
         var instanceId = InstanceIdFor(projectId, instanceName, hashService);
         var instancePath = Path.Combine(Directory.GetCurrentDirectory(), "instances", instanceId);
         var stagingRoot = Path.Combine(Directory.GetCurrentDirectory(), "staging");
@@ -303,7 +303,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
             {
                 ProjectId = projectId,
                 ExternalVersionId = "2.0.0",
-                Name = "Rede Nerd Gamma 2.0.0",
+                Name = "Rdvex Gamma 2.0.0",
                 Files =
                 [
                     ModpackFileFor("mods/rn-gamma-core.jar", coreJar, origin.UrlFor("/packs/rn-gamma-core.jar")),
@@ -371,7 +371,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
         var planner = services.GetRequiredService<IDownloadPlanner>();
 
         var projectId = ModpackId.Create(ModpackSource.Network, "rn-delta");
-        const string instanceName = "Rede Nerd Delta";
+        const string instanceName = "Rdvex Delta";
         var instanceId = InstanceIdFor(projectId, instanceName, hashService);
         var instancePath = Path.Combine(Directory.GetCurrentDirectory(), "instances", instanceId);
         var stagingRoot = Path.Combine(Directory.GetCurrentDirectory(), "staging");
@@ -387,7 +387,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
             {
                 ProjectId = projectId,
                 ExternalVersionId = "1.0.0",
-                Name = "Rede Nerd Delta 1.0.0",
+                Name = "Rdvex Delta 1.0.0",
                 Files =
                 [
                     ModpackFileFor("mods/rn-delta.jar", v1Jar, origin.UrlFor("/packs/rn-delta-v1.jar")),
@@ -416,7 +416,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
             {
                 ProjectId = projectId,
                 ExternalVersionId = "2.0.0",
-                Name = "Rede Nerd Delta 2.0.0",
+                Name = "Rdvex Delta 2.0.0",
                 Files =
                 [
                     ModpackFileFor("mods/rn-delta.jar", v2Jar, origin.UrlFor("/packs/rn-delta-v2.jar")),
@@ -475,7 +475,7 @@ public sealed class InstanceManagerTests(AuthApiFixture fixture) : IAsyncLifetim
         var planner = services.GetRequiredService<IDownloadPlanner>();
 
         var projectId = ModpackId.Create(ModpackSource.Network, "rn-omega");
-        const string instanceName = "Rede Nerd Omega";
+        const string instanceName = "Rdvex Omega";
         var instanceId = InstanceIdFor(projectId, instanceName, hashService);
         var instancePath = Path.Combine(Directory.GetCurrentDirectory(), "instances", instanceId);
         var stagingRoot = Path.Combine(Directory.GetCurrentDirectory(), "staging");

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RedeNerd.Application.Providers;
+namespace Rdvex.Application.Providers;
 
 /// <summary>
 /// Source-generated log messages. The provider executor logs on every retry, which

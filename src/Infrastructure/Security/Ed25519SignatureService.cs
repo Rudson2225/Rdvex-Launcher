@@ -2,9 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using Org.BouncyCastle.Crypto.Parameters;
 using Org.BouncyCastle.Crypto.Signers;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 /// <summary>
 /// Ed25519 detached signatures, used for network-published modpack manifests and

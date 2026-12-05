@@ -1,12 +1,12 @@
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Infrastructure.InstanceManagerImpl;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Instances;
+using Rdvex.Infrastructure.InstanceManagerImpl;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Instances;
+namespace Rdvex.UnitTests.Instances;
 
 public sealed class LaunchServiceTests
 {
@@ -33,7 +33,7 @@ public sealed class LaunchServiceTests
     {
         var ct = TestContext.Current.CancellationToken;
         var instanceId = "test-instance";
-        var instanceDir = Path.Combine(Path.GetTempPath(), $"RedeNerd-test-{Guid.NewGuid()}");
+        var instanceDir = Path.Combine(Path.GetTempPath(), $"Rdvex-test-{Guid.NewGuid()}");
 
         try
         {

@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Providers;
+namespace Rdvex.Application.Providers;
 
 /// <summary>
 /// The limiter's input for one provider: its identifier and the allowance to enforce.

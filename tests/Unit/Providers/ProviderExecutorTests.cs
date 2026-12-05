@@ -3,12 +3,12 @@ using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Providers;
+namespace Rdvex.UnitTests.Providers;
 
 /// <summary>
 /// The executor's retry, timeout and circuit-breaker policy

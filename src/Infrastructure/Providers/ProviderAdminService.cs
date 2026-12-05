@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Application.Providers;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Persistence.Entities;
-using RedeNerd.Infrastructure.Providers;
+using Rdvex.Application.Abstractions;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Application.Providers;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence.Entities;
+using Rdvex.Infrastructure.Providers;
 
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 /// <summary>
 /// The admin panel's view of providers: which exist, which are on, how they are
@@ -19,7 +19,7 @@ namespace RedeNerd.Infrastructure.Providers;
 /// include the secret.
 /// </summary>
 public sealed class ProviderAdminService(
-    RedeNerdDbContext db,
+    RdvexDbContext db,
     IModpackProviderRegistry registry,
     IProviderStateStore stateStore,
     ISecretProtector protector,

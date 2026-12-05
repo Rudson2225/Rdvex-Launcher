@@ -1,16 +1,16 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
-using RedeNerd.Domain.Identity;
+using Rdvex.Domain.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Auth;
-using RedeNerd.Infrastructure.Options;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Persistence.Entities;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Auth;
+using Rdvex.Infrastructure.Options;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence.Entities;
+using Rdvex.Infrastructure.Security;
 
-namespace RedeNerd.Infrastructure.Auth;
+namespace Rdvex.Infrastructure.Auth;
 
 /// <summary>
 /// The auth rules, implemented against PostgreSQL.
@@ -28,7 +28,7 @@ namespace RedeNerd.Infrastructure.Auth;
 ///    becomes a user enumeration oracle.
 /// </summary>
 public sealed partial class AuthService(
-    RedeNerdDbContext db,
+    RdvexDbContext db,
     IPasswordHasher passwordHasher,
     IAccessTokenIssuer accessTokens,
     IRefreshTokenIssuer refreshTokens,
@@ -415,7 +415,7 @@ public sealed partial class AuthService(
         return new TwoFactorEnrollment(
             secret,
             TotpGenerator.BuildEnrolmentUri(
-                "Rede Nerd",
+                "Rdvex",
                 user.UserName,
                 secret,
                 TotpGenerator.DefaultDigits,

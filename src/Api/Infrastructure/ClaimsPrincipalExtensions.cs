@@ -1,7 +1,7 @@
 using System.Security.Claims;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Infrastructure.Security;
 
-namespace RedeNerd.Api.Infrastructure;
+namespace Rdvex.Api.Infrastructure;
 
 /// <summary>
 /// Reading the caller's id from the token, in one place.

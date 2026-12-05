@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Instances;
+namespace Rdvex.Domain.Instances;
 
 /// <summary>
 /// Representa uma instância instalada localmente.

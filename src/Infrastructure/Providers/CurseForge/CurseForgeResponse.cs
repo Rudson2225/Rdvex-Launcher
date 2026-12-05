@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RedeNerd.Infrastructure.Providers.CurseForge;
+namespace Rdvex.Infrastructure.Providers.CurseForge;
 
 /// <summary>
 /// CurseForge's v1 payload, as documented for API clients.

@@ -1,0 +1,25 @@
+# Build
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+
+# Dados locais / artefatos de teste
+.pgdata/
+pg_new/
+.test-pg/
+REDENERD_PGDATA=/
+*.bak
+
+# Ferramentas e artefatos gerados
+.gsd/
+graphify-out*/
+launcher-preview/
+
+# IDE
+.vs/
+.idea/
+*.user
+
+# Sistema
+.DS_Store

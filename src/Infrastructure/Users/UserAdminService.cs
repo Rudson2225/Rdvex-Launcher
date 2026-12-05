@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Users;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Auth;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Persistence.Entities;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Users;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Auth;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence.Entities;
 
-namespace RedeNerd.Infrastructure.Users;
+namespace Rdvex.Infrastructure.Users;
 
 /// <summary>
 /// Account administration over PostgreSQL.
@@ -24,7 +24,7 @@ namespace RedeNerd.Infrastructure.Users;
 ///    that records "user X was changed" without "by whom" answers no question.
 /// </summary>
 public sealed class UserAdminService(
-    RedeNerdDbContext db,
+    RdvexDbContext db,
     IClock clock,
     ILogger<UserAdminService> logger) : IUserAdminService
 {

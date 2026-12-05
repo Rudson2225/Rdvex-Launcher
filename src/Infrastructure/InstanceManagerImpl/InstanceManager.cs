@@ -8,14 +8,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Application.Installations;
-using RedeNerd.Domain.Installations;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Application.Installations;
+using Rdvex.Domain.Installations;
+using Rdvex.Domain.Instances;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 public sealed class InstanceManager : IInstanceManager, IDisposable
 {

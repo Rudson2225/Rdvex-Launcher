@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace RedeNerd.Domain.Modpacks;
+namespace Rdvex.Domain.Modpacks;
 
 public enum HashAlgorithmKind
 {

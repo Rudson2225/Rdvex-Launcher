@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RECONSTRUÍDO (ETAPA 2) — Rdvex.Application.csproj não recuperado.
+       ProjectReference Application→Domain confirmado por: usings
+       Rdvex.Domain.* no código + IMPLEMENTATION PLAN (Infrastructure →
+       Application → Domain, Api → Application).
+       PackageReferences: apenas pacotes presentes em Directory.Packages.props
+       cujos namespaces são usados em src/Application:
+       Microsoft.Extensions.DependencyInjection (DI),
+       Microsoft.Extensions.Http (AddHttpClient em
+       DependencyInjection/ApplicationServiceCollectionExtensions.cs — confirmado
+       por AssemblyRef no Rdvex.Application.dll recuperado: Microsoft.Extensions.Http),
+       Microsoft.Extensions.Logging.Abstractions (ILogger),
+       Microsoft.Extensions.Options.ConfigurationExtensions (IOptions,
+       IConfiguration — Configuration.Abstractions/Options vêm transitivos).
+       Usings de MediatR/FluentValidation NÃO observados em src/Application. -->
+
+  <PropertyGroup>
+    <RootNamespace>Rdvex.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Domain\Rdvex.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+
+</Project>

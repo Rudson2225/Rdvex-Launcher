@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Instances;
+namespace Rdvex.Domain.Instances;
 
 /// <summary>
 /// Lifecycle status of an instance. Distinct from <see cref="InstanceState"/>,

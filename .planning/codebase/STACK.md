@@ -28,10 +28,10 @@ last_mapped_at: 2026-10-04
 ## Frameworks
 
 **Core:**
-- **ASP.NET Core 10.0.12** - Web API (`src/Api/RedeNerd.Api.csproj`)
-- **Entity Framework Core 10.0.12** - ORM with PostgreSQL (`src/Infrastructure/RedeNerd.Infrastructure.csproj`)
-- **Avalonia 12.1.3** - Cross-platform UI for launcher desktop app (`apps/launcher/RedeNerd.Launcher.Desktop/RedeNerd.Launcher.Desktop.csproj`)
-- **CommunityToolkit.Mvvm 8.4.2** - MVVM framework for Avalonia (`apps/launcher/RedeNerd.Launcher.Desktop/RedeNerd.Launcher.Desktop.csproj`)
+- **ASP.NET Core 10.0.12** - Web API (`src/Api/Rdvex.Api.csproj`)
+- **Entity Framework Core 10.0.12** - ORM with PostgreSQL (`src/Infrastructure/Rdvex.Infrastructure.csproj`)
+- **Avalonia 12.1.3** - Cross-platform UI for launcher desktop app (`apps/launcher/Rdvex.Launcher.Desktop/Rdvex.Launcher.Desktop.csproj`)
+- **CommunityToolkit.Mvvm 8.4.2** - MVVM framework for Avalonia (`apps/launcher/Rdvex.Launcher.Desktop/Rdvex.Launcher.Desktop.csproj`)
 
 **Application Patterns:**
 - **MediatR 14.2.0** - Mediator pattern for requests/handlers (`src/Application/DependencyInjection/ApplicationServiceCollectionExtensions.cs`)
@@ -50,15 +50,15 @@ last_mapped_at: 2026-10-04
 - **prometheus-net.AspNetCore 8.2.1** - Prometheus metrics (`src/Api/Program.cs`)
 
 **Security / Auth:**
-- **Microsoft.AspNetCore.Authentication.JwtBearer 10.0.12** - JWT Bearer authentication (`src/Api/RedeNerd.Api.csproj`)
-- **System.IdentityModel.Tokens.Jwt 8.19.2** - JWT token handling (`src/Infrastructure/RedeNerd.Infrastructure.csproj`)
+- **Microsoft.AspNetCore.Authentication.JwtBearer 10.0.12** - JWT Bearer authentication (`src/Api/Rdvex.Api.csproj`)
+- **System.IdentityModel.Tokens.Jwt 8.19.2** - JWT token handling (`src/Infrastructure/Rdvex.Infrastructure.csproj`)
 - **Microsoft.IdentityModel.Tokens 8.19.2** - Token validation
-- **Konscious.Security.Cryptography.Argon2 1.3.1** - Password hashing (`src/Infrastructure/RedeNerd.Infrastructure.csproj`)
-- **BouncyCastle.Cryptography 2.4.0** - Cryptographic operations (`src/Infrastructure/RedeNerd.Infrastructure.csproj`)
+- **Konscious.Security.Cryptography.Argon2 1.3.1** - Password hashing (`src/Infrastructure/Rdvex.Infrastructure.csproj`)
+- **BouncyCastle.Cryptography 2.4.0** - Cryptographic operations (`src/Infrastructure/Rdvex.Infrastructure.csproj`)
 - **Microsoft.AspNetCore.DataProtection 10.0.12** - Data protection for encrypting provider API keys (`src/Infrastructure/InfrastructureServiceCollectionExtensions.cs`)
 
 **Testing:**
-- **xUnit v3 (4.0.1)** - Test framework (`tests/Unit/RedeNerd.UnitTests.csproj`)
+- **xUnit v3 (4.0.1)** - Test framework (`tests/Unit/Rdvex.UnitTests.csproj`)
 - **FluentAssertions 7.2.0** - Assertions (pinned to 7.x for Apache-2.0 license)
 - **NSubstitute 5.3.0** - Mocking
 - **Bogus 35.6.5** - Test data generation
@@ -68,14 +68,14 @@ last_mapped_at: 2026-10-04
 ## Key Dependencies
 
 **Critical:**
-- **Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3** - PostgreSQL provider for EF Core (`src/Infrastructure/RedeNerd.Infrastructure.csproj`)
+- **Npgsql.EntityFrameworkCore.PostgreSQL 10.0.3** - PostgreSQL provider for EF Core (`src/Infrastructure/Rdvex.Infrastructure.csproj`)
 - **Microsoft.Extensions.Caching.StackExchangeRedis 10.0.12** - Distributed caching (`src/Infrastructure/InfrastructureServiceCollectionExtensions.cs`)
 - **Microsoft.Extensions.Http 10.0.12** - HttpClient factory and typed clients
 - **Microsoft.Extensions.Caching.Memory 10.0.12** - In-memory cache fallback
 - **Microsoft.Extensions.Diagnostics.HealthChecks 10.0.12** - Health checks with EF Core and Redis
 
 **Launcher-Specific:**
-- **Avalonia 12.1.3** - UI framework (`apps/launcher/RedeNerd.Launcher.Desktop/`)
+- **Avalonia 12.1.3** - UI framework (`apps/launcher/Rdvex.Launcher.Desktop/`)
 - **Avalonia.ReactiveUI 11.3.9** - ReactiveUI integration
 - **Avalonia.Themes.Fluent 12.1.3** - Fluent theme
 - **Avalonia.Fonts.Inter 12.1.3** - Inter font
@@ -89,7 +89,7 @@ last_mapped_at: 2026-10-04
   2. `appsettings.Development.json` (optional)
   3. Environment variables
   4. User secrets (Development)
-  5. `REDENERD_CONNECTION_STRING` env var for database (`src/Infrastructure/Persistence/RedeNerdDbContextFactory.cs`)
+  5. `RDVEX_CONNECTION_STRING` env var for database (`src/Infrastructure/Persistence/RdvexDbContextFactory.cs`)
 - Key configuration sections (from `src/Infrastructure/Options/`):
   - `Auth` - Token lifetimes, lockout, password policy (`AuthOptions.cs`)
   - `Jwt` - Issuer, audience, signing key (`JwtOptions.cs`)
@@ -110,7 +110,7 @@ last_mapped_at: 2026-10-04
 **Build:**
 - `Directory.Build.props` - Common MSBuild properties (target framework, nullable, warnings as errors)
 - `Directory.Packages.props` - Central package version management
-- `RedeNerd.sln` - Solution file with all projects
+- `Rdvex.sln` - Solution file with all projects
 
 ## Platform Requirements
 

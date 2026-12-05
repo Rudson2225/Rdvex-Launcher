@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.DataProtection;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 /// <summary>
 /// Provider API keys and signing material at rest, and the fingerprint shown in
@@ -18,7 +18,7 @@ namespace RedeNerd.Infrastructure.Security;
 /// </summary>
 public sealed class DataProtectionSecretProtector(IDataProtectionProvider provider) : ISecretProtector
 {
-    private const string Purpose = "RedeNerd.Secrets.v1";
+    private const string Purpose = "Rdvex.Secrets.v1";
 
     private readonly IDataProtector _protector = provider.CreateProtector(Purpose);
 

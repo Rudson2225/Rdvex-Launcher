@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace RedeNerd.Infrastructure.Options;
+namespace Rdvex.Infrastructure.Options;
 
 /// <summary>
 /// Adapts a plain validation function to the options pipeline.

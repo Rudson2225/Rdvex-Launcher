@@ -1,13 +1,13 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Instances;
-using RedeNerd.Application.Modpacks;
-using RedeNerd.Application.Modpacks.Search;
-using RedeNerd.Application.Providers;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Instances;
+using Rdvex.Application.Modpacks;
+using Rdvex.Application.Modpacks.Search;
+using Rdvex.Application.Providers;
 
-namespace RedeNerd.Application.DependencyInjection;
+namespace Rdvex.Application.DependencyInjection;
 
 public static class ApplicationServiceCollectionExtensions
 {

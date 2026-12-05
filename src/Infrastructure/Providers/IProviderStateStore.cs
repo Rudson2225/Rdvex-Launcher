@@ -1,4 +1,4 @@
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 /// <summary>
 /// Whether a provider is switched on, as an admin decision rather than a deployment one.

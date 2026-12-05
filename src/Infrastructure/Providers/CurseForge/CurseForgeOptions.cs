@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.Providers.RateLimiting;
-using RedeNerd.Infrastructure.Providers.Http;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.Providers.RateLimiting;
+using Rdvex.Infrastructure.Providers.Http;
 
-namespace RedeNerd.Infrastructure.Providers.CurseForge;
+namespace Rdvex.Infrastructure.Providers.CurseForge;
 
 public sealed class CurseForgeOptions
 {
@@ -19,7 +19,7 @@ public sealed class CurseForgeOptions
     /// <summary>CurseForge's class id for modpacks, 4471.</summary>
     public int ModpackClassId { get; set; } = 4471;
 
-    public string UserAgent { get; set; } = "RedeNerd/4.0 (+https://redenerd.example)";
+    public string UserAgent { get; set; } = "Rdvex/4.0 (+https://rdvex.example)";
 
     public int CacheTtlSeconds { get; set; } = 300;
 }

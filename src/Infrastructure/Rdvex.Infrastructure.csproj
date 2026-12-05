@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- RECONSTRUÍDO (ETAPA 2) — Rdvex.Infrastructure.csproj não recuperado.
+       ProjectReferences Application+Domain confirmados por: usings
+       Rdvex.Application.* e Rdvex.Domain.* no código +
+       IMPLEMENTATION PLAN (Infrastructure → Application → Domain).
+       PackageReferences: apenas pacotes presentes em Directory.Packages.props
+       cujos namespaces são usados em src/Infrastructure.
+       NOTA INCERTEZA 1: RESOLVIDA (checkpoint 7B). Microsoft.IdentityModel.Tokens e
+       System.IdentityModel.Tokens.Jwt são usados em Infrastructure/Security e estavam
+       AUSENTES de Directory.Packages.props. A evidência é direta: o assembly
+       Infrastructure recuperado tem AssemblyRef para ambos em 8.19.2.0, o que prova
+       dependência direta e não transitiva — Infrastructure não referencia Api, logo
+       JwtBearer (que vive no Api) não podia entregá-los. Adicionados como
+       PackageReference direto, versão 8.19.2, a mesma que o próprio JwtBearer 10.0.12
+       resolve via Microsoft.IdentityModel.Protocols.OpenIdConnect 8.19.2.
+       Microsoft.AspNetCore.Authorization entra pela mesma via de evidência:
+       Authorization/PermissionRequirement.cs usa IAuthorizationRequirement,
+       AuthorizationHandler&lt;&gt; e AuthorizationHandlerContext, e o assembly
+       recuperado tem AssemblyRef direto para Microsoft.AspNetCore.Authorization.
+       Versão $(AspNetCoreVersion), a mesma da faixa de todo o resto do ASP.NET Core.
+       NOTA INCERTEZA 2: Microsoft.Extensions.Hosting usado em
+       src/Infrastructure — não consta como PackageVersion central; pode vir
+       transitivo via Microsoft.Extensions.DependencyInjection/Diagnostic
+       packages. Se o build exigir, ajustar com base no erro. -->
+
+  <PropertyGroup>
+    <RootNamespace>Rdvex.Infrastructure</RootNamespace>
+    <!-- Recovery note: CS9113 fires on NetworkProvider's `IServiceScopeFactory
+         scopeFactory` parameter. That constructor and its parameter are
+         byte-identical to the recovered NetworkProvider carve, and nothing reads
+         it. Preserving the recovered signature is preferred over deleting it, so
+         the warning is suppressed instead. Compiler warnings are not controllable
+         from .editorconfig, hence NoWarn rather than dotnet_diagnostic. -->
+    <NoWarn>$(NoWarn);CS9113</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Application\Rdvex.Application.csproj" />
+    <ProjectReference Include="..\Domain\Rdvex.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection" />
+    <PackageReference Include="Microsoft.AspNetCore.Authorization" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+    <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.Options.DataAnnotations" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="Konscious.Security.Cryptography.Argon2" />
+  </ItemGroup>
+
+</Project>

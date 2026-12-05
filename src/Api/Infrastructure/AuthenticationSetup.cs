@@ -3,12 +3,12 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Authorization;
-using RedeNerd.Infrastructure.Options;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Authorization;
+using Rdvex.Infrastructure.Options;
+using Rdvex.Infrastructure.Security;
 
-namespace RedeNerd.Api.Infrastructure;
+namespace Rdvex.Api.Infrastructure;
 
 /// <summary>
 /// JWT bearer authentication and the permission policies.
@@ -24,7 +24,7 @@ namespace RedeNerd.Api.Infrastructure;
 /// </summary>
 public static class AuthenticationSetup
 {
-    public static IServiceCollection AddRedeNerdAuthentication(
+    public static IServiceCollection AddRdvexAuthentication(
         this IServiceCollection services,
         IConfiguration configuration)
     {
@@ -138,7 +138,7 @@ public static class AuthenticationSetup
 
                 return context.Response.WriteAsJsonAsync(new
                 {
-                    type = "https://redenerd.example/problemas/token-invalido",
+                    type = "https://rdvex.example/problemas/token-invalido",
                     title = "token-invalido",
                     status = StatusCodes.Status401Unauthorized,
                     detail = "Token ausente, expirado ou inválido.",

@@ -14,16 +14,16 @@ last_mapped_at: 2026-10-04
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                            Presentation Layer                                │
 ├──────────────────────────────┬──────────────────────────────────────────────┤
-│  RedeNerd.Api (ASP.NET Core) │  RedeNerd.Launcher.Desktop (Avalonia UI)      │
-│  `src/Api/Program.cs`        │  `apps/launcher/RedeNerd.Launcher.Desktop/`   │
+│  Rdvex.Api (ASP.NET Core) │  Rdvex.Launcher.Desktop (Avalonia UI)      │
+│  `src/Api/Program.cs`        │  `apps/launcher/Rdvex.Launcher.Desktop/`   │
 └──────────────┬───────────────┴────────────────┬──────────────────────────────┘
                │                                 │
                ▼                                 ▼
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                           Application Layer                                  │
 ├──────────────────────────────────────────────┬───────────────────────────────┤
-│  RedeNerd.Application                        │  RedeNerd.Launcher.Core        │
-│  `src/Application/`                          │  `apps/launcher/RedeNerd.Launcher.Core/` │
+│  Rdvex.Application                        │  Rdvex.Launcher.Core        │
+│  `src/Application/`                          │  `apps/launcher/Rdvex.Launcher.Core/` │
 │  - Modpacks, Instances, Providers, Auth      │  - Instances, Java, Accounts   │
 │  - DownloadEngine, Installations             │  - Manifests, Events           │
 └──────────────────────┬───────────────────────┴────────────────┬────────────────┘
@@ -32,8 +32,8 @@ last_mapped_at: 2026-10-04
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                            Domain Layer                                      │
 ├──────────────────────────────┬──────────────────────────────────────────────┤
-│  RedeNerd.Domain             │  RedeNerd.Launcher.Core.Domain               │
-│  `src/Domain/`               │  `apps/launcher/RedeNerd.Launcher.Core/Domain/`│
+│  Rdvex.Domain             │  Rdvex.Launcher.Core.Domain               │
+│  `src/Domain/`               │  `apps/launcher/Rdvex.Launcher.Core/Domain/`│
 │  - Modpacks, Identity        │  - Instances, Accounts, Manifest, Hashing    │
 │  - Community, Servers, News  │  - Errors, Paths                             │
 └──────────────────────────────┴──────────────────────────────────────────────┘
@@ -42,8 +42,8 @@ last_mapped_at: 2026-10-04
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                          Infrastructure Layer                                │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│  RedeNerd.Infrastructure  │  RedeNerd.Launcher.Core.Infrastructure           │
-│  `src/Infrastructure/`    │  `apps/launcher/RedeNerd.Launcher.Core/Infrastructure/`│
+│  Rdvex.Infrastructure  │  Rdvex.Launcher.Core.Infrastructure           │
+│  `src/Infrastructure/`    │  `apps/launcher/Rdvex.Launcher.Core/Infrastructure/`│
 │  - Persistence (EF Core)  │  - Downloads, FileSystem, Hashing, Logging     │
 │  - Providers (CurseForge) │  - Paths, Events                                 │
 │  - Auth, Security, Java   │                                                  │
@@ -61,12 +61,12 @@ last_mapped_at: 2026-10-04
 
 | Component | Responsibility | File |
 |-----------|----------------|------|
-| **RedeNerd.Api** | HTTP entry point, middleware pipeline, DI composition, health checks, schema migration at startup | `src/Api/Program.cs` |
-| **RedeNerd.Application** | Use cases (handlers), abstractions (interfaces), MediatR-free CQRS, provider executor, dependency resolver, compatibility engine | `src/Application/DependencyInjection/ApplicationServiceCollectionExtensions.cs` |
-| **RedeNerd.Infrastructure** | EF Core persistence, PostgreSQL, provider implementations (CurseForge), auth (JWT, Argon2, TOTP), download engine, Java resolver, instance manager | `src/Infrastructure/InfrastructureServiceCollectionExtensions.cs` |
-| **RedeNerd.Domain** | Canonical models (ModpackProject, ModpackVersion, ModpackFile, ModpackId), value objects, enums — **no provider vocabulary** | `src/Domain/Modpacks/ModpackProject.cs` |
-| **RedeNerd.Launcher.Core** | Facade (`LauncherCore`) for desktop: instance install/update/verify/repair, Java resolution, accounts, backend API bridge, event bus | `apps/launcher/RedeNerd.Launcher.Core/Api/LauncherCore.cs` |
-| **RedeNerd.Launcher.Desktop** | Avalonia UI, platform adapters (LinuxPlatform, LinuxFileSystem, LinuxJavaManager), DI composition for desktop | `apps/launcher/RedeNerd.Launcher.Desktop/Program.cs` |
+| **Rdvex.Api** | HTTP entry point, middleware pipeline, DI composition, health checks, schema migration at startup | `src/Api/Program.cs` |
+| **Rdvex.Application** | Use cases (handlers), abstractions (interfaces), MediatR-free CQRS, provider executor, dependency resolver, compatibility engine | `src/Application/DependencyInjection/ApplicationServiceCollectionExtensions.cs` |
+| **Rdvex.Infrastructure** | EF Core persistence, PostgreSQL, provider implementations (CurseForge), auth (JWT, Argon2, TOTP), download engine, Java resolver, instance manager | `src/Infrastructure/InfrastructureServiceCollectionExtensions.cs` |
+| **Rdvex.Domain** | Canonical models (ModpackProject, ModpackVersion, ModpackFile, ModpackId), value objects, enums — **no provider vocabulary** | `src/Domain/Modpacks/ModpackProject.cs` |
+| **Rdvex.Launcher.Core** | Facade (`LauncherCore`) for desktop: instance install/update/verify/repair, Java resolution, accounts, backend API bridge, event bus | `apps/launcher/Rdvex.Launcher.Core/Api/LauncherCore.cs` |
+| **Rdvex.Launcher.Desktop** | Avalonia UI, platform adapters (LinuxPlatform, LinuxFileSystem, LinuxJavaManager), DI composition for desktop | `apps/launcher/Rdvex.Launcher.Desktop/Program.cs` |
 | **Tests** | Unit (domain logic), Integration (API + DB), Contracts (provider compatibility), Launcher (core) | `tests/` |
 
 ## Pattern Overview
@@ -87,12 +87,12 @@ last_mapped_at: 2026-10-04
 ### Domain Layer
 
 - **Purpose:** Pure business logic, canonical types, invariants. No I/O, no frameworks.
-- **Location:** `src/Domain/` and `apps/launcher/RedeNerd.Launcher.Core/Domain/`
+- **Location:** `src/Domain/` and `apps/launcher/Rdvex.Launcher.Core/Domain/`
 - **Contains:** Records (ModpackProject, ModpackVersion, ModpackFile, ModpackId), enums (ModpackSource, ModpackLoader, ReleaseType), value objects (FileHash, ModpackId), domain errors (LauncherException, LauncherErrorCode).
 - **Depends on:** Nothing (stdlib only).
 - **Used by:** Application, Launcher.Core.Application, Infrastructure (via domain types).
 
-### Application Layer (RedeNerd.Application)
+### Application Layer (Rdvex.Application)
 
 - **Purpose:** Orchestrates use cases, defines contracts (interfaces), contains no infrastructure code.
 - **Location:** `src/Application/`
@@ -105,12 +105,12 @@ last_mapped_at: 2026-10-04
 - **Depends on:** Domain, `Microsoft.Extensions.*` abstractions, `MediatR` (for `IRequestHandler` — minimal use), `FluentValidation`.
 - **Used by:** Api, Infrastructure (implements interfaces).
 
-### Infrastructure Layer (RedeNerd.Infrastructure)
+### Infrastructure Layer (Rdvex.Infrastructure)
 
 - **Purpose:** Implements Application abstractions; handles external systems.
 - **Location:** `src/Infrastructure/`
 - **Contains:**
-  - `Persistence/` — `RedeNerdDbContext`, `RedeNerdDbContextFactory`, migrations, entities (`UserEntity`, `ModpackProjectEntity`)
+  - `Persistence/` — `RdvexDbContext`, `RdvexDbContextFactory`, migrations, entities (`UserEntity`, `ModpackProjectEntity`)
   - `Providers/` — `CurseForge` client, `ProviderRegistry`, `NetworkProvider`, rate limiting (`TokenBucketRateLimiter`), credential reader (PostgreSQL + DataProtection)
   - `Auth/` — `AccessTokenIssuer` (JWT Ed25519), `RefreshTokenIssuer`, `AuthService`, `PasswordHasher` (Argon2id), `TotpGenerator`, `LockoutPolicy`
   - `Security/` — `Ed25519SignatureService`, `DataProtectionSecretProtector`, `PhysicalFileSystem`, `PasswordHashAlgorithm`
@@ -122,10 +122,10 @@ last_mapped_at: 2026-10-04
 - **Depends on:** Application (interfaces), Domain, EF Core, Npgsql, Serilog, BouncyCastle, Argon2, StackExchange.Redis (optional).
 - **Used by:** Api (via DI composition).
 
-### Launcher Core Layer (RedeNerd.Launcher.Core)
+### Launcher Core Layer (Rdvex.Launcher.Core)
 
 - **Purpose:** Reusable launcher logic for desktop (and future mobile/console). No UI, no platform code.
-- **Location:** `apps/launcher/RedeNerd.Launcher.Core/`
+- **Location:** `apps/launcher/Rdvex.Launcher.Core/`
 - **Structure mirrors main solution:**
   - `Abstractions/` — `IPlatform`, `IFileSystem`, `IHashVerifier`, `IDownloadManager`, `IDownloadCache`, `ILauncherEventBus`, `ILauncherApi`, `IAccountManager`, `IJavaManager`, `IProcessManager`, `IPathProvider`
   - `Domain/` — `InstanceStatus`, `InstanceLayout`, `InstanceIdRule`, `ProtectedPaths`, `LauncherManifest`, `ManifestFileEntry`, `HashValue`, `HashAlgorithmKind`, `LauncherErrorCode`, `LauncherException`
@@ -150,7 +150,7 @@ last_mapped_at: 2026-10-04
 ### Presentation Layer — Launcher Desktop
 
 - **Purpose:** Avalonia UI, platform-specific adapters, DI composition for desktop.
-- **Location:** `apps/launcher/RedeNerd.Launcher.Desktop/`
+- **Location:** `apps/launcher/Rdvex.Launcher.Desktop/`
 - **Contains:**
   - `Program.cs` — Avalonia bootstrap, DI registration of platform adapters
   - `App.cs` — `AppBuilder` configuration, `ServiceProvider` holder
@@ -173,8 +173,8 @@ last_mapped_at: 2026-10-04
 
 ### Primary Request Path — Instance Install (Launcher)
 
-1. **UI** calls `LauncherCore.InstallAsync(InstallRequest, progress, ct)` (`apps/launcher/RedeNerd.Launcher.Core/Api/LauncherCore.cs:126`)
-2. `LauncherCore` delegates to `InstanceInstaller.InstallAsync` (`apps/launcher/RedeNerd.Launcher.Core/Application/Instances/InstanceInstaller.cs`)
+1. **UI** calls `LauncherCore.InstallAsync(InstallRequest, progress, ct)` (`apps/launcher/Rdvex.Launcher.Core/Api/LauncherCore.cs:126`)
+2. `LauncherCore` delegates to `InstanceInstaller.InstallAsync` (`apps/launcher/Rdvex.Launcher.Core/Application/Instances/InstanceInstaller.cs`)
 3. `InstanceInstaller`:
    - Calls `LauncherCore.Api.GetManifestAsync` (backend) → `LauncherManifest`
    - Uses `IDownloadManager` (`HttpDownloadManager`) to download all files with progress events via `ILauncherEventBus`
@@ -234,15 +234,15 @@ last_mapped_at: 2026-10-04
 | Entry Point | Location | Triggers | Responsibilities |
 |-------------|----------|----------|------------------|
 | **API** | `src/Api/Program.cs:16` | `dotnet run --project src/Api` or container | DI composition, middleware pipeline, EF migration, HTTP server, health checks (`/health`, `/ready`), version endpoint (`/api/version`) |
-| **Launcher Desktop** | `apps/launcher/RedeNerd.Launcher.Desktop/Program.cs:24` | `dotnet run --project apps/launcher/RedeNerd.Launcher.Desktop` | Avalonia bootstrap, platform adapter registration, `LauncherCore` composition, `MainWindow` |
-| **Unit Tests** | `tests/Unit/RedeNerd.UnitTests.csproj` | `dotnet test` | Domain logic, canonical model invariants, version parsing, hash verification |
-| **Integration Tests** | `tests/Integration/RedeNerd.IntegrationTests.csproj` | `dotnet test` | API endpoints with real PostgreSQL (Respawn for reset), provider contract tests |
-| **Launcher Core Tests** | `tests/Launcher/RedeNerd.Launcher.Core.Tests.csproj` | `dotnet test` | Instance install/update/verify, Java selection, manifest parsing |
+| **Launcher Desktop** | `apps/launcher/Rdvex.Launcher.Desktop/Program.cs:24` | `dotnet run --project apps/launcher/Rdvex.Launcher.Desktop` | Avalonia bootstrap, platform adapter registration, `LauncherCore` composition, `MainWindow` |
+| **Unit Tests** | `tests/Unit/Rdvex.UnitTests.csproj` | `dotnet test` | Domain logic, canonical model invariants, version parsing, hash verification |
+| **Integration Tests** | `tests/Integration/Rdvex.IntegrationTests.csproj` | `dotnet test` | API endpoints with real PostgreSQL (Respawn for reset), provider contract tests |
+| **Launcher Core Tests** | `tests/Launcher/Rdvex.Launcher.Core.Tests.csproj` | `dotnet test` | Instance install/update/verify, Java selection, manifest parsing |
 
 ## Architectural Constraints
 
 - **Threading:** ASP.NET Core request-per-thread (async/await throughout). Launcher Core uses `Task`-based async; UI thread is Avalonia's dispatcher — `ILauncherEventBus` publishes on caller thread, UI marshals via `Dispatcher.UIThread.Post`.
-- **Global State:** Minimal. `App.ServiceProvider` in `RedeNerd.Launcher.Desktop.App` (static holder for Avalonia). `ProviderRegistry` and `PostgresProviderStateStore` are singletons by design (cached provider state). `ILauncherEventBus` is singleton.
+- **Global State:** Minimal. `App.ServiceProvider` in `Rdvex.Launcher.Desktop.App` (static holder for Avalonia). `ProviderRegistry` and `PostgresProviderStateStore` are singletons by design (cached provider state). `ILauncherEventBus` is singleton.
 - **Circular Imports:** None detected. Layer boundaries enforced by project references: Domain → Application → Infrastructure → Api. Launcher.Core is independent (references only its own Domain/Abstractions/Application/Infrastructure).
 - **Configuration:** All via `IConfiguration` → `IOptions<T>` with `ValidateOnStart`. No `Configuration.GetValue` in business logic.
 - **Logging:** Serilog with `RedactingEnricher` (strips `password`, `secret`, `key`, `token`, `apiKey` from all log events). Compact JSON to console.
@@ -279,10 +279,10 @@ last_mapped_at: 2026-10-04
 **Strategy:** Structured errors with codes, fail-fast at startup, ProblemDetails for HTTP.
 
 **Patterns:**
-- **LauncherException** (`apps/launcher/RedeNerd.Launcher.Core/Domain/Errors/LauncherException.cs`): wraps `LauncherErrorCode` enum + context dictionary. Thrown for platform unsupported, missing adapter, hash mismatch, manifest diff.
+- **LauncherException** (`apps/launcher/Rdvex.Launcher.Core/Domain/Errors/LauncherException.cs`): wraps `LauncherErrorCode` enum + context dictionary. Thrown for platform unsupported, missing adapter, hash mismatch, manifest diff.
 - **RFC 9457 ProblemDetails** (`Program.cs:92-99`): `correlationId` extension for log correlation. `AddProblemDetails` with customization.
 - **Validation at Startup:** `ValidateOnStart` on all `IOptions<T>` (`AuthOptions`, `JwtOptions`, `SecretProtectionOptions`, `ProviderOptions`). Missing/invalid config → exception before first request.
-- **Redaction:** `RedactingEnricher` (`src/Infrastructure/Logging/RedactingEnricher.cs`) and `RedactingLauncherLog` (`apps/launcher/RedeNerd.Launcher.Core/Infrastructure/Logging/RedactingLauncherLog.cs`) strip secrets from all log output.
+- **Redaction:** `RedactingEnricher` (`src/Infrastructure/Logging/RedactingEnricher.cs`) and `RedactingLauncherLog` (`apps/launcher/Rdvex.Launcher.Core/Infrastructure/Logging/RedactingLauncherLog.cs`) strip secrets from all log output.
 
 ## Cross-Cutting Concerns
 

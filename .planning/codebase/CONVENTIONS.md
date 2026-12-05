@@ -35,7 +35,7 @@ last_mapped_at: 2026-10-04
 
 **Namespaces:**
 - File-scoped namespaces (enforced by `.editorconfig`: `csharp_style_namespace_declarations = file_scoped:warning`)
-- Pattern: `RedeNerd.{Layer}.{Feature}` (`RedeNerd.Domain.Modpacks`, `RedeNerd.Application.Providers`, `RedeNerd.Infrastructure.Providers.CurseForge`)
+- Pattern: `Rdvex.{Layer}.{Feature}` (`Rdvex.Domain.Modpacks`, `Rdvex.Application.Providers`, `Rdvex.Infrastructure.Providers.CurseForge`)
 
 ## Code Style
 
@@ -65,7 +65,7 @@ last_mapped_at: 2026-10-04
 **Import Organization:**
 - System namespaces first
 - Third-party packages
-- Project namespaces (`RedeNerd.*`)
+- Project namespaces (`Rdvex.*`)
 - Global usings via `<Using Include="Xunit" />` in test projects
 
 **Path Aliases:**
@@ -103,7 +103,7 @@ last_mapped_at: 2026-10-04
 **Configuration:** `Program.cs` lines 47-67:
 - Minimum level: Information
 - Overrides: `Microsoft.AspNetCore` → Warning, `Microsoft.EntityFrameworkCore.Database.Command` → Warning
-- Enrichers: `FromLogContext`, `WithProperty("Application", "RedeNerd.Api")`, `RedactingEnricher`
+- Enrichers: `FromLogContext`, `WithProperty("Application", "Rdvex.Api")`, `RedactingEnricher`
 - Output: Console (JSON)
 
 **Redaction Enricher** (`src/Infrastructure/Logging/RedactingEnricher.cs`):
@@ -170,10 +170,10 @@ last_mapped_at: 2026-10-04
 - None; explicit imports preferred
 
 **Layer Boundaries:**
-- Domain: Pure, no external deps (`RedeNerd.Domain`)
-- Application: Interfaces + orchestration (`RedeNerd.Application`)
-- Infrastructure: Implementations (`RedeNerd.Infrastructure`)
-- Api: HTTP hosts, controllers, middleware (`RedeNerd.Api`)
+- Domain: Pure, no external deps (`Rdvex.Domain`)
+- Application: Interfaces + orchestration (`Rdvex.Application`)
+- Infrastructure: Implementations (`Rdvex.Infrastructure`)
+- Api: HTTP hosts, controllers, middleware (`Rdvex.Api`)
 
 **Dependency Direction:**
 - Domain ← Application ← Infrastructure

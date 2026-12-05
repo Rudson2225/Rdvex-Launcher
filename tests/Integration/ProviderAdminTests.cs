@@ -3,12 +3,12 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RedeNerd.Api.Contracts;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Persistence.Entities;
+using Rdvex.Api.Contracts;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Persistence.Entities;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// The provider administration surface, asserted against the real host and the real
@@ -300,12 +300,12 @@ public sealed class ProviderAdminTests(AuthApiFixture fixture) : IAsyncLifetime
             TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, toggled.StatusCode);
 
-        var stateStore = fixture.Factory.Services.GetRequiredService<RedeNerd.Infrastructure.Providers.IProviderStateStore>();
+        var stateStore = fixture.Factory.Services.GetRequiredService<Rdvex.Infrastructure.Providers.IProviderStateStore>();
 
         Assert.False(stateStore.IsEnabled("curseforge"));
         Assert.True(stateStore.IsEnabled("network"));
 
-        var registry = fixture.Factory.Services.GetRequiredService<RedeNerd.Application.Providers.IModpackProviderRegistry>();
+        var registry = fixture.Factory.Services.GetRequiredService<Rdvex.Application.Providers.IModpackProviderRegistry>();
         Assert.DoesNotContain(registry.GetEnabled(), p => p.Id == "curseforge");
     }
 
@@ -326,7 +326,7 @@ public sealed class ProviderAdminTests(AuthApiFixture fixture) : IAsyncLifetime
     private async Task<string> ComputeFingerprintAsync(string plaintext)
     {
         await using var scope = fixture.Factory.Services.CreateAsyncScope();
-        var protector = scope.ServiceProvider.GetRequiredService<RedeNerd.Application.Abstractions.ISecretProtector>();
+        var protector = scope.ServiceProvider.GetRequiredService<Rdvex.Application.Abstractions.ISecretProtector>();
         return protector.Fingerprint(plaintext);
     }
 }

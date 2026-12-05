@@ -33,10 +33,10 @@ last_mapped_at: 2026-10-04
 
 **Databases:**
 - **PostgreSQL 16+** - Primary relational database
-  - Connection: `ConnectionStrings:Default` or `REDENERD_CONNECTION_STRING` env var (`src/Infrastructure/Persistence/RedeNerdDbContextFactory.cs`)
-  - Client: EF Core 10.0.12 with Npgsql 10.0.3 (`src/Infrastructure/RedeNerd.Infrastructure.csproj`)
+  - Connection: `ConnectionStrings:Default` or `RDVEX_CONNECTION_STRING` env var (`src/Infrastructure/Persistence/RdvexDbContextFactory.cs`)
+  - Client: EF Core 10.0.12 with Npgsql 10.0.3 (`src/Infrastructure/Rdvex.Infrastructure.csproj`)
   - Schema: Migrations only (no `EnsureCreated`), applied at startup via `DatabaseInitializer` (`src/Api/Program.cs:215-219`)
-  - Health check: `AddDbContextCheck<RedeNerdDbContext>` tagged "ready" (`src/Infrastructure/InfrastructureServiceCollectionExtensions.cs:208-211`)
+  - Health check: `AddDbContextCheck<RdvexDbContext>` tagged "ready" (`src/Infrastructure/InfrastructureServiceCollectionExtensions.cs:208-211`)
   - Retry policy: 3 retries, 5s delay, command timeout 15s (`DatabaseOptions.cs`)
 
 **File Storage:**
@@ -47,7 +47,7 @@ last_mapped_at: 2026-10-04
 **Caching:**
 - **Redis (StackExchange.Redis)** - Distributed cache for multi-node deployments
   - Connection: `ConnectionStrings:Redis` (`src/Infrastructure/InfrastructureServiceCollectionExtensions.cs:268-283`)
-  - Instance name: `redenerd:`
+  - Instance name: `rdvex:`
   - Fallback: `MemoryCache` when Redis not configured (single-node / development)
 
 ## Authentication & Identity
@@ -83,7 +83,7 @@ last_mapped_at: 2026-10-04
 ## CI/CD & Deployment
 
 **Hosting:**
-- **Self-contained executables** - Launcher publishes as single-file (`PublishSingleFile` in `RedeNerd.Launcher.Desktop.csproj`)
+- **Self-contained executables** - Launcher publishes as single-file (`PublishSingleFile` in `Rdvex.Launcher.Desktop.csproj`)
 - **Container-ready** - ASP.NET Core API, no OS-specific dependencies
 - **Reverse proxy required** - TLS termination, forwarded headers (`ForwardedHeadersOptions` in `Program.cs:121-134`)
 
@@ -97,7 +97,7 @@ last_mapped_at: 2026-10-04
 ## Environment Configuration
 
 **Required env vars:**
-- `REDENERD_CONNECTION_STRING` or `ConnectionStrings:Default` - PostgreSQL connection
+- `RDVEX_CONNECTION_STRING` or `ConnectionStrings:Default` - PostgreSQL connection
 - `Jwt__SigningKey` - HMAC-SHA256 signing key (32+ bytes, base64 or raw)
 - `SecretProtection__MasterKey` - AES-256 key for provider API encryption (32 bytes, base64)
 - `DataProtection__KeysPath` - Optional path for data protection key ring persistence
@@ -107,8 +107,8 @@ last_mapped_at: 2026-10-04
 - `Providers__CurseForge__BaseUrl` - CurseForge API base URL
 - `Cors__AllowedOrigins` - CORS origins array
 - `ForwardedHeaders__KnownProxies` - Trusted proxy IPs
-- `REDENERD_PGDATA` - PostgreSQL data directory (default `.pgdata`)
-- `REDENERD_PGPORT` - PostgreSQL port (default 5433)
+- `RDVEX_PGDATA` - PostgreSQL data directory (default `.pgdata`)
+- `RDVEX_PGPORT` - PostgreSQL port (default 5433)
 
 **Secrets location:**
 - **User secrets** (Development): `dotnet user-secrets set`
@@ -134,7 +134,7 @@ last_mapped_at: 2026-10-04
 - Launcher uses `IModpackProvider` abstraction - same contract for CurseForge and Network providers
 
 **API ↔ Database:**
-- EF Core DbContext (`RedeNerdDbContext`) scoped per request
+- EF Core DbContext (`RdvexDbContext`) scoped per request
 - DbContextFactory for singleton services needing short-lived contexts (`NetworkProvider`, health checks)
 
 **API ↔ Cache:**

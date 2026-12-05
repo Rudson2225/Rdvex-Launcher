@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using RedeNerd.Application.Auth;
+using Rdvex.Application.Auth;
 
-namespace RedeNerd.Api.Contracts;
+namespace Rdvex.Api.Contracts;
 
 // Records, not classes with attributes scattered across the controller: the shape
 // of a request is part of the API's public contract and belongs next to the rest of
@@ -141,7 +141,7 @@ public sealed record UpdateUserRequest
     [StringLength(512)]
     public string? AvatarUrl { get; init; }
 
-    public RedeNerd.Domain.Identity.RoleName? Role { get; init; }
+    public Rdvex.Domain.Identity.RoleName? Role { get; init; }
 
     public bool? IsActive { get; init; }
 
