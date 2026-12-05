@@ -56,7 +56,7 @@ public sealed class PhysicalFileSystem : IFileSystem
             path,
             FileMode.Create,
             FileAccess.Write,
-            FileShare.None,
+            FileShare.Read,
             bufferSize: 64 * 1024,
             FileOptions.Asynchronous | FileOptions.SequentialScan);
     }

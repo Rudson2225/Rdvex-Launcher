@@ -62,9 +62,10 @@ public class IncrementalHashLifetimeTests
             await File.WriteAllBytesAsync(partial, Payload.AsMemory(0, split).ToArray(), TestContext.Current.CancellationToken);
 
             using var handler = new PayloadHandler(Payload, HttpStatusCode.PartialContent);
-            // OpenAppend do SystemFileSystem usa FileShare.None, o que impede a
-            // leitura de semente do parcial (assunto a parte do B4). Aqui o share
-            // e aberto para isolar apenas o ciclo de vida do IncrementalHash.
+            // OpenAppend do SystemFileSystem usa FileShare.Read; o fake abre com
+            // FileShare.ReadWrite para que a leitura de semente do parcial funcione
+            // com o append aberto em qualquer SO. Aqui o share e aberto para isolar
+            // apenas o ciclo de vida do IncrementalHash.
             var manager = NewManager(handler, root, new SharedAppendFileSystem());
 
             var result = await manager.DownloadAsync(
