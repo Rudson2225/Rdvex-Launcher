@@ -1,0 +1,181 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+  pull_request:
+    branches:
+      - main
+      - "feat/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  build-test:
+    name: Build, vulnerability gate and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        # The integration suite runs against a real PostgreSQL: SQL semantics
+        # (partial indexes, jsonb, atomic updates) are part of what it verifies.
+        # Port 5433 matches PostgresFixture.DefaultConnectionString.
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rdvex_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d rdvex_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore Rdvex.sln
+
+      - name: Build (Release)
+        run: dotnet build Rdvex.sln -c Release --no-restore
+
+      - name: Vulnerability gate (top-level and transitive)
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="${RUNNER_TEMP}/vulnerabilities.json"
+          dotnet list Rdvex.sln package --vulnerable --include-transitive \
+            --format json --output-version 1 > "${report}"
+          python3 - "${report}" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              report = json.load(stream)
+
+          findings = []
+          projects = report.get("projects", [])
+          if not projects:
+              print("::error::Vulnerability report contained no projects; refusing to pass.")
+              sys.exit(1)
+          for project in projects:
+              project_path = project.get("path", "<unknown project>")
+              for framework in project.get("frameworks", []):
+                  framework_name = framework.get("framework", "<unknown framework>")
+                  for section in ("topLevelPackages", "transitivePackages"):
+                      for package in framework.get(section, []):
+                          for vulnerability in package.get("vulnerabilities", []):
+                              findings.append(
+                                  (
+                                      project_path,
+                                      framework_name,
+                                      package.get("id", "<unknown package>"),
+                                      package.get("resolvedVersion", "<unknown version>"),
+                                      vulnerability.get("severity", "<unknown severity>"),
+                                      vulnerability.get("advisoryurl", "<no advisory>"),
+                                  )
+                              )
+
+          if findings:
+              print(f"::error::Found {len(findings)} vulnerable package reference(s).")
+              for path, framework, package, version, severity, advisory in findings:
+                  print(f"  {package} {version} [{severity}] in {path} ({framework}) - {advisory}")
+              sys.exit(1)
+
+          print("No vulnerable packages found (top-level and transitive).")
+          PY
+
+      - name: Test
+        # Category=Jvm marks the E2E tests that need a real JDK and compile/run
+        # Java locally. They are excluded here so CI neither downloads a JDK nor
+        # depends on one; the fake-process E2E (/bin/sleep) still runs.
+        # --max-threads 1 serialises the integration fixtures: they share a real
+        # database and publish connection settings through process-wide env vars.
+        # --max-parallel-test-modules 1 keeps the contract and integration modules
+        # from truncating/reading the same database at the same time.
+        run: >
+          dotnet test --solution Rdvex.sln -c Release --no-build
+          --filter "Category!=Jvm"
+          --max-threads 1
+          --max-parallel-test-modules 1
+
+  publish:
+    name: Publish launcher (${{ matrix.rid }})
+    needs: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    strategy:
+      fail-fast: false
+      matrix:
+        rid:
+          - linux-x64
+          - win-x64
+          - osx-arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', 'global.json', '**/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Restore launcher for ${{ matrix.rid }}
+        run: >
+          dotnet restore apps/launcher/Rdvex.Launcher.Desktop/Rdvex.Launcher.Desktop.csproj
+          -r ${{ matrix.rid }}
+
+      - name: Publish launcher for ${{ matrix.rid }}
+        run: >
+          dotnet publish apps/launcher/Rdvex.Launcher.Desktop/Rdvex.Launcher.Desktop.csproj
+          -c Release -r ${{ matrix.rid }} --self-contained true --no-restore
+          -o artifacts/${{ matrix.rid }}
+
+      - name: Upload ${{ matrix.rid }} artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rdvex-launcher-${{ matrix.rid }}
+          path: artifacts/${{ matrix.rid }}
+          if-no-files-found: error
+          retention-days: 7
