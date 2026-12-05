@@ -173,6 +173,35 @@ public sealed class LauncherCore : IDisposable
     }
 
     /// <summary>
+    /// Estado de execucao de cada instancia instalada, na mesma ordem de
+    /// <see cref="ListInstancesAsync"/>. Lock de PID morto/corrompido e limpo
+    /// pela reconciliacao no caminho.
+    /// </summary>
+    public async Task<IReadOnlyList<InstanceRuntimeStatus>> GetRuntimeStatusesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (_launchService is null)
+            throw NotRegistered("launch");
+
+        var manifests = await _store.ListAsync(cancellationToken).ConfigureAwait(false);
+        var statuses = new List<InstanceRuntimeStatus>(manifests.Count);
+        foreach (var manifest in manifests)
+        {
+            statuses.Add(await _launchService.GetStatusAsync(manifest.InstanceId, cancellationToken).ConfigureAwait(false));
+        }
+
+        return statuses;
+    }
+
+    /// <summary>Encerra a JVM da instancia; falso quando ela ja esta parada.</summary>
+    public Task<bool> StopInstanceAsync(string instanceId, CancellationToken cancellationToken = default)
+    {
+        if (_launchService is null)
+            throw NotRegistered("launch");
+        return _launchService.StopAsync(instanceId, cancellationToken);
+    }
+
+    /// <summary>
     /// Reconciliacao de orfaos no startup: lock com PID vivo vira instancia
     /// readotada (sem iniciar uma segunda JVM), PID morto e lock corrompido sao
     /// removidos. Retorna um relatorio por lock encontrado.

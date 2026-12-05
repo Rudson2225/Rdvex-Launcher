@@ -96,8 +96,26 @@ public sealed class InstanceLockLinuxIntegrationTests
             await Task.Delay(200, cancellationToken);
             IsAlive(processId).Should().BeTrue("o filho nao pode morrer junto com o launcher");
 
-            // Segundo launcher (o proximo startup) le o lock e readota o mesmo PID.
+            // O script de teste executa "sleep": o nome real do processo diverge do
+            // wrapper gravado no lock. O segundo launcher recusa readotar (nao mata
+            // processo alheio) e remove o lock.
             secondLauncher = CreateLauncherCore(paths, javaManager);
+            var wrapperReport = await secondLauncher.ReconcileOrphanedInstancesAsync(cancellationToken);
+
+            wrapperReport.Should().ContainSingle();
+            wrapperReport[0].InstanceId.Should().Be(instanceId);
+            wrapperReport[0].State.Should().Be(InstanceReconciliationState.Recycled);
+            wrapperReport[0].ProcessId.Should().Be(processId);
+            IsAlive(processId).Should().BeTrue("recusar a readocao nao pode matar o filho");
+
+            // Lock de uma JVM cujo executavel tem o nome real do processo: readota
+            // o mesmo PID sem reiniciar nada.
+            await InstanceLockFile.WriteAsync(
+                fileSystem,
+                instanceDirectory,
+                snapshot! with { ExecutablePath = sleepPath },
+                cancellationToken);
+
             var report = await secondLauncher.ReconcileOrphanedInstancesAsync(cancellationToken);
 
             report.Should().ContainSingle();

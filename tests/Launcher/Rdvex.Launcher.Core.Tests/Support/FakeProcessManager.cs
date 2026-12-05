@@ -24,11 +24,23 @@ internal sealed class FakeProcessManager : IProcessManager
 
     public int KillCount { get; private set; }
 
-    public Task<IProcessHandle> StartAsync(ProcessStartRequest request, CancellationToken cancellationToken)
+    /// <summary>Quando definido, segura o inicio ate o teste liberar (corrida controlada).</summary>
+    public TaskCompletionSource? StartGate { get; set; }
+
+    /// <summary>Sinaliza que <see cref="StartAsync"/> foi chamado e esta parado no gate.</summary>
+    public TaskCompletionSource StartEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async Task<IProcessHandle> StartAsync(ProcessStartRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         Requests.Add(request);
+        StartEntered.TrySetResult();
+        if (StartGate is { } gate)
+        {
+            await gate.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         var processId = _nextProcessId++;
         var state = new FakeProcessState(
             processId,
@@ -36,7 +48,7 @@ internal sealed class FakeProcessManager : IProcessManager
             DateTimeOffset.UtcNow);
         _processes[processId] = state;
 
-        return Task.FromResult<IProcessHandle>(new FakeProcessHandle(this, state));
+        return new FakeProcessHandle(this, state);
     }
 
     public Task<IProcessHandle?> TryAttachAsync(int processId, CancellationToken cancellationToken = default)
