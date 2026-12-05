@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Instances;
+using Rdvex.Domain.Instances;
 
-namespace RedeNerd.Application.Instances;
+namespace Rdvex.Application.Instances;
 
 /// <summary>
 /// Manages mods within an instance: list, install, remove, enable, disable.

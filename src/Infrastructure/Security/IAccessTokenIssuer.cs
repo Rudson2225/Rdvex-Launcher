@@ -4,9 +4,9 @@ using System.Security.Cryptography;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.Extensions.Options;
-using RedeNerd.Infrastructure.Options;
+using Rdvex.Infrastructure.Options;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 /// <summary>
 /// Mints and validates access tokens, and mints refresh tokens.

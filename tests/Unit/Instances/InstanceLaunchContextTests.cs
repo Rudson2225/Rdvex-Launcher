@@ -1,7 +1,7 @@
-using RedeNerd.Domain.Instances;
+using Rdvex.Domain.Instances;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Instances;
+namespace Rdvex.UnitTests.Instances;
 
 public sealed class InstanceLaunchContextTests
 {
@@ -12,7 +12,7 @@ public sealed class InstanceLaunchContextTests
         {
             InstanceId = "test-instance",
             JavaExecutablePath = "/usr/bin/java",
-            InstanceDirectory = "/home/user/.redenerd/instances/test-instance",
+            InstanceDirectory = "/home/user/.rdvex/instances/test-instance",
             MinimumMemoryMB = 512,
             MaximumMemoryMB = 4096,
         };
@@ -26,7 +26,7 @@ public sealed class InstanceLaunchContextTests
         {
             InstanceId = null!,
             JavaExecutablePath = "/usr/bin/java",
-            InstanceDirectory = "/home/user/.redenerd/instances/test-instance",
+            InstanceDirectory = "/home/user/.rdvex/instances/test-instance",
         };
         Assert.Throws<ArgumentNullException>(() => context.Validate());
     }
@@ -38,7 +38,7 @@ public sealed class InstanceLaunchContextTests
         {
             InstanceId = "test-instance",
             JavaExecutablePath = null!,
-            InstanceDirectory = "/home/user/.redenerd/instances/test-instance",
+            InstanceDirectory = "/home/user/.rdvex/instances/test-instance",
         };
         Assert.Throws<ArgumentNullException>(() => context.Validate());
     }
@@ -62,7 +62,7 @@ public sealed class InstanceLaunchContextTests
         {
             InstanceId = "test-instance",
             JavaExecutablePath = "/usr/bin/java",
-            InstanceDirectory = "/home/user/.redenerd/instances/test-instance",
+            InstanceDirectory = "/home/user/.rdvex/instances/test-instance",
             MinimumMemoryMB = 4096,
             MaximumMemoryMB = 512,
         };
@@ -76,7 +76,7 @@ public sealed class InstanceLaunchContextTests
         {
             InstanceId = "test-instance",
             JavaExecutablePath = "/usr/bin/java",
-            InstanceDirectory = "/home/user/.redenerd/instances/test-instance",
+            InstanceDirectory = "/home/user/.rdvex/instances/test-instance",
             MinimumMemoryMB = 128,
             MaximumMemoryMB = 4096,
         };

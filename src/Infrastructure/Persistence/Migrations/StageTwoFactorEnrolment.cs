@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 
-namespace RedeNerd.Infrastructure.Persistence.Migrations;
+namespace Rdvex.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// Stages a two-factor enrolment before it is committed.
@@ -13,7 +13,7 @@ namespace RedeNerd.Infrastructure.Persistence.Migrations;
 /// nothing. The timestamp is what lets an unfinished enrolment be discarded instead of
 /// sitting in the row forever.
 /// </summary>
-[DbContext(typeof(RedeNerdDbContext))]
+[DbContext(typeof(RdvexDbContext))]
 [Migration("20260925222042_StageTwoFactorEnrolment")]
 public class StageTwoFactorEnrolment : Migration
 {

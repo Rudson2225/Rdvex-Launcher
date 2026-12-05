@@ -1,4 +1,4 @@
-# Roadmap: RedeNerd Launcher
+# Roadmap: Rdvex Launcher
 
 ## Overview
 
@@ -113,4 +113,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. API Catalogue Endpoints | 2/3 | In Progress|  |
 | 2. Real ILauncherApi + LauncherCore Integration | 0/3 | Not started | - |
 | 3. LauncherCore LaunchService + ProcessManager | 0/3 | Not started | - |
-| 4. Desktop UI Integration + End-to-End Test | 0/4 | Not started | - |
+| 4. Desktop UI Integration + End-to-End Test | 1/4 | In Progress | ✓ |

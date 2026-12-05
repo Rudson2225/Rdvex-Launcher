@@ -1,11 +1,11 @@
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 /// <summary>
 /// Installs a published mod loader into an instance, through the production

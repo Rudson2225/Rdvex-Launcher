@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Servers;
+namespace Rdvex.Domain.Servers;
 
 public enum ServerStatus
 {

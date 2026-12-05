@@ -6,10 +6,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.DownloadEngine;
+namespace Rdvex.Infrastructure.DownloadEngine;
 
 /// <summary>
 /// Options for the download manager.

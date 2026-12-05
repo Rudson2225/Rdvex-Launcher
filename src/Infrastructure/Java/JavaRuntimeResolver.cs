@@ -12,11 +12,11 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
-using RedeNerd.Application.Instances;
+using Rdvex.Application.Instances;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace RedeNerd.Infrastructure.Java;
+namespace Rdvex.Infrastructure.Java;
 
 /// <summary>
 /// Resolvedor de runtimes Java com integracao ao Adoptium (Temurin).

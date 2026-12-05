@@ -3,11 +3,11 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using RedeNerd.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence;
 using Respawn;
 using Respawn.Graph;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// The real PostgreSQL the auth tests run against.
@@ -18,7 +18,7 @@ namespace RedeNerd.IntegrationTests;
 /// racing client consume a recovery code, the jsonb columns. An in-memory provider
 /// would pass tests that the deployed system would fail.
 ///
-/// The connection string is supplied by <c>REDENERD_TEST_POSTGRES</c> and defaults
+/// The connection string is supplied by <c>RDVEX_TEST_POSTGRES</c> and defaults
 /// to the embedded server <c>scripts/db.sh</c> starts, so the suite runs on a bare
 /// checkout with one command.
 /// </summary>
@@ -30,7 +30,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     /// developer's working data.
     /// </summary>
     public const string DefaultConnectionString =
-        "Host=127.0.0.1;Port=5433;Database=redenerd_test;Username=postgres";
+        "Host=127.0.0.1;Port=5433;Database=rdvex_test;Username=postgres";
 
     public string ConnectionString { get; private set; } = null!;
 
@@ -40,7 +40,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        ConnectionString = Environment.GetEnvironmentVariable("REDENERD_TEST_POSTGRES")
+        ConnectionString = Environment.GetEnvironmentVariable("RDVEX_TEST_POSTGRES")
             ?? DefaultConnectionString;
 
         // The schema is created by the API host on boot, which is the same code path
@@ -182,15 +182,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>Exposes a scope for the assertions that need the DbContext directly.</summary>
-    public async Task<T> WithDbAsync<T>(Func<RedeNerdDbContext, Task<T>> action)
+    public async Task<T> WithDbAsync<T>(Func<RdvexDbContext, Task<T>> action)
     {
         await using var scope = Services.CreateAsyncScope();
-        return await action(scope.ServiceProvider.GetRequiredService<RedeNerdDbContext>());
+        return await action(scope.ServiceProvider.GetRequiredService<RdvexDbContext>());
     }
 
-    public async Task WithDbAsync(Func<RedeNerdDbContext, Task> action)
+    public async Task WithDbAsync(Func<RdvexDbContext, Task> action)
     {
         await using var scope = Services.CreateAsyncScope();
-        await action(scope.ServiceProvider.GetRequiredService<RedeNerdDbContext>());
+        await action(scope.ServiceProvider.GetRequiredService<RdvexDbContext>());
     }
 }

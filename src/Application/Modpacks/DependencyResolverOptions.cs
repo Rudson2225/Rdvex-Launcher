@@ -4,10 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Modpacks;
+namespace Rdvex.Application.Modpacks;
 
 /// <summary>
 /// Options for dependency resolution.

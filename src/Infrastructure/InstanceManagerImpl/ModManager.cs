@@ -1,10 +1,10 @@
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Instances;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 /// <summary>
 /// Manages mods within an instance: list, install, remove, enable, disable.

@@ -1,0 +1,378 @@
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
+using System.Threading;
+using System.Threading.Channels;
+using System.Threading.Tasks;
+using Rdvex.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Domain.Errors;
+
+namespace Rdvex.Launcher.Desktop.Platform.Linux;
+
+/// <summary>
+/// Implementação Linux de <see cref="IProcessManager"/>.
+/// Inicia o processo do Minecraft via java com classpath, natives e argumentos corretos.
+///
+/// <para>
+/// No Linux o filho é iniciado através de <c>setsid</c> quando disponível: ele
+/// ganha sessão/grupo próprios e não recebe SIGINT/SIGHUP do terminal do
+/// launcher. Isso não muda nada em Windows porque esta classe só é registrada
+/// no host Linux; o Core continua sem conhecer API de SO.
+/// </para>
+/// </summary>
+public sealed class LinuxProcessManager : IProcessManager
+{
+    private static readonly string[] SetsidCandidates = ["/usr/bin/setsid", "/bin/setsid"];
+
+    public async Task<IProcessHandle> StartAsync(ProcessStartRequest request, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(request.ExecutablePath) ||
+            !request.ExecutablePath.EndsWith("java", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new LauncherException(
+                LauncherErrorCode.InvalidState,
+                "ProcessManager espera executável 'java'.",
+                new Dictionary<string, string> { ["fileName"] = request.ExecutablePath ?? "null" });
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var executablePath = request.ExecutablePath;
+        var arguments = new List<string>(request.Arguments.Count + 1);
+
+        // setsid executa o java no mesmo PID (só faz fork se já for líder de
+        // grupo, o que não é o caso de um filho recém-criado). O PID gravado no
+        // lock continua sendo o da JVM.
+        if (OperatingSystem.IsLinux() && ResolveSetsid() is { } setsid)
+        {
+            executablePath = setsid;
+            arguments.Add(request.ExecutablePath);
+        }
+
+        arguments.AddRange(request.Arguments);
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = executablePath,
+            WorkingDirectory = request.WorkingDirectory,
+            RedirectStandardOutput = request.RedirectStandardOutput,
+            RedirectStandardError = request.RedirectStandardError,
+            RedirectStandardInput = false,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+
+        // ArgumentList cita cada argumento; juntar em uma string re-quebra
+        // caminhos com espaço (inclusive o do executável quando há setsid).
+        foreach (var argument in arguments)
+        {
+            psi.ArgumentList.Add(argument);
+        }
+
+        foreach (var env in request.EnvironmentVariables)
+        {
+            psi.EnvironmentVariables[env.Key] = env.Value;
+        }
+
+        var process = Process.Start(psi);
+        if (process == null)
+        {
+            throw new LauncherException(
+                LauncherErrorCode.ProcessError,
+                "Falha ao iniciar processo Java.",
+                new Dictionary<string, string> { ["command"] = $"{psi.FileName} {string.Join(" ", arguments)}" });
+        }
+
+        var stdoutChannel = Channel.CreateUnbounded<string>();
+        var stderrChannel = Channel.CreateUnbounded<string>();
+        var stdoutPump = Task.CompletedTask;
+        var stderrPump = Task.CompletedTask;
+
+        if (request.RedirectStandardOutput)
+        {
+            // The pump lives as long as the child process, not as long as the request that
+            // started it: cancelling the caller must not stop reading the output.
+            stdoutPump = Task.Run(async () =>
+            {
+                try
+                {
+                    string? line;
+                    while ((line = await process.StandardOutput.ReadLineAsync()) != null)
+                    {
+                        await stdoutChannel.Writer.WriteAsync(line);
+                    }
+                }
+                finally
+                {
+                    stdoutChannel.Writer.Complete();
+                }
+            }, CancellationToken.None);
+        }
+        else
+        {
+            stdoutChannel.Writer.Complete();
+        }
+
+        if (request.RedirectStandardError)
+        {
+            stderrPump = Task.Run(async () =>
+            {
+                try
+                {
+                    string? line;
+                    while ((line = await process.StandardError.ReadLineAsync()) != null)
+                    {
+                        await stderrChannel.Writer.WriteAsync(line);
+                    }
+                }
+                finally
+                {
+                    stderrChannel.Writer.Complete();
+                }
+            }, CancellationToken.None);
+        }
+        else
+        {
+            stderrChannel.Writer.Complete();
+        }
+
+        var handle = new LinuxProcessHandle(process, stdoutChannel, stderrChannel, stdoutPump, stderrPump);
+        return await Task.FromResult<IProcessHandle>(handle);
+    }
+
+    /// <summary>
+    /// Readota um PID que já existe (JVM de um launcher anterior). Como o launcher
+    /// não é o pai, stdout/stderr não são recuperáveis: os canais vêm completos e
+    /// vazios. Existência, nome e início continuam legíveis pelo <see cref="Process"/>.
+    /// </summary>
+    public Task<IProcessHandle?> TryAttachAsync(int processId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (processId <= 0)
+        {
+            return Task.FromResult<IProcessHandle?>(null);
+        }
+
+        Process? process = null;
+        try
+        {
+            process = Process.GetProcessById(processId);
+            if (process.HasExited)
+            {
+                process.Dispose();
+                return Task.FromResult<IProcessHandle?>(null);
+            }
+
+            var stdoutChannel = Channel.CreateUnbounded<string>();
+            stdoutChannel.Writer.Complete();
+            var stderrChannel = Channel.CreateUnbounded<string>();
+            stderrChannel.Writer.Complete();
+
+            var handle = new LinuxProcessHandle(
+                process,
+                stdoutChannel.Reader,
+                stderrChannel.Reader,
+                Task.CompletedTask,
+                Task.CompletedTask);
+
+            return Task.FromResult<IProcessHandle?>(handle);
+        }
+        catch (ArgumentException)
+        {
+            process?.Dispose();
+            return Task.FromResult<IProcessHandle?>(null);
+        }
+        catch (InvalidOperationException)
+        {
+            process?.Dispose();
+            return Task.FromResult<IProcessHandle?>(null);
+        }
+    }
+
+    private static string? ResolveSetsid()
+    {
+        foreach (var candidate in SetsidCandidates)
+        {
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private sealed class LinuxProcessHandle : IProcessHandle
+    {
+        private readonly Process _process;
+        private readonly ChannelReader<string> _stdout;
+        private readonly ChannelReader<string> _stderr;
+        private readonly Task _stdoutPump;
+        private readonly Task _stderrPump;
+
+        public LinuxProcessHandle(
+            Process process,
+            ChannelReader<string> stdout,
+            ChannelReader<string> stderr,
+            Task stdoutPump,
+            Task stderrPump)
+        {
+            _process = process;
+            _stdout = stdout;
+            _stderr = stderr;
+            _stdoutPump = stdoutPump;
+            _stderrPump = stderrPump;
+        }
+
+        public long ProcessId => _process.Id;
+
+        public bool HasExited => SafeHasExited();
+
+        public int? ExitCode
+        {
+            get
+            {
+                try
+                {
+                    return _process.HasExited ? _process.ExitCode : null;
+                }
+                catch (InvalidOperationException)
+                {
+                    return null;
+                }
+            }
+        }
+
+        public string? ProcessName
+        {
+            get
+            {
+                try
+                {
+                    return _process.ProcessName;
+                }
+                catch (InvalidOperationException)
+                {
+                    return null;
+                }
+                catch (Win32Exception)
+                {
+                    return null;
+                }
+            }
+        }
+
+        public DateTimeOffset? StartTimeUtc
+        {
+            get
+            {
+                try
+                {
+                    return new DateTimeOffset(_process.StartTime.ToUniversalTime(), TimeSpan.Zero);
+                }
+                catch (InvalidOperationException)
+                {
+                    return null;
+                }
+                catch (Win32Exception)
+                {
+                    return null;
+                }
+            }
+        }
+
+        public ChannelReader<string> StandardOutput => _stdout;
+
+        public ChannelReader<string> StandardError => _stderr;
+
+        public async Task<int> WaitForExitAsync(CancellationToken cancellationToken)
+        {
+            await _process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+
+            // The OS process is gone, but bytes may still be buffered in the pipes. Wait for
+            // both pumps before reporting the exit code; otherwise a caller that stops reading
+            // as soon as WaitForExitAsync returns can lose the tail of the output.
+            try
+            {
+                await Task.WhenAll(_stdoutPump, _stderrPump).ConfigureAwait(false);
+            }
+            catch
+            {
+                // A pump failure (broken pipe, stream disposed during shutdown) must not mask
+                // the real exit code; each pump still completes its channel in the finally.
+            }
+
+            return _process.ExitCode;
+        }
+
+        public async Task KillAsync(CancellationToken cancellationToken)
+        {
+            if (SafeHasExited())
+            {
+                return;
+            }
+
+            try
+            {
+                // Explicit stop kills the tree (wrapper/setsid children included);
+                // this is the opposite of Dispose, which never kills.
+                _process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException)
+            {
+                // Exited between the check and the kill — the outcome is what was asked for.
+                return;
+            }
+            catch (Win32Exception)
+            {
+                return;
+            }
+
+            await _process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        public void Dispose()
+        {
+            if (!SafeHasExited())
+            {
+                // DETACH DELIBERADO: fechar o launcher não pode matar o jogo.
+                // Também não descartamos o Process: ele é dono dos pipes de
+                // stdout/stderr, e fechar a ponta de leitura pode entregar
+                // SIGPIPE ao filho na próxima escrita. O SO fecha tudo quando o
+                // processo do launcher terminar; se o filho sair antes, o
+                // observador de saída chama Dispose de novo e aí sim libera.
+                return;
+            }
+
+            // Killing the process closes the pipes, so the pumps reach EOF and complete their
+            // channels. Give them a bounded chance to finish before the streams are disposed;
+            // otherwise they fault against a disposed stream with nobody observing it.
+            try
+            {
+                Task.WaitAll([_stdoutPump, _stderrPump], TimeSpan.FromSeconds(5));
+            }
+            catch
+            {
+                // Dispose is best-effort cleanup: never throw because output could not be drained.
+            }
+
+            _process.Dispose();
+        }
+
+        private bool SafeHasExited()
+        {
+            try
+            {
+                return _process.HasExited;
+            }
+            catch (InvalidOperationException)
+            {
+                // Inclui ObjectDisposedException: o handle já foi liberado.
+                return true;
+            }
+        }
+    }
+}

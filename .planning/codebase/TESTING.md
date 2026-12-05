@@ -33,23 +33,23 @@ last_mapped_at: 2026-10-04
 
 # All tests
 
-dotnet test RedeNerd.sln
+dotnet test Rdvex.sln
 
 # Unit tests only
 
-dotnet test tests/Unit/RedeNerd.UnitTests.csproj
+dotnet test tests/Unit/Rdvex.UnitTests.csproj
 
 # Integration tests only
 
-dotnet test tests/Integration/RedeNerd.IntegrationTests.csproj
+dotnet test tests/Integration/Rdvex.IntegrationTests.csproj
 
 # Launcher Core tests
 
-dotnet test tests/Launcher/RedeNerd.Launcher.Core.Tests/RedeNerd.Launcher.Core.Tests.csproj
+dotnet test tests/Launcher/Rdvex.Launcher.Core.Tests/Rdvex.Launcher.Core.Tests.csproj
 
 # Contract tests
 
-dotnet test tests/Contracts/RedeNerd.ProviderContractTests.csproj
+dotnet test tests/Contracts/Rdvex.ProviderContractTests.csproj
 
 # Watch mode (via test.sh)
 
@@ -66,7 +66,7 @@ dotnet test --collect:"XPlat Code Coverage"
 - Unit: `tests/Unit/{Layer}/{Feature}/` (e.g., `tests/Unit/Instances/JavaRuntimeResolverTests.cs`)
 - Integration: `tests/Integration/` (shared fixtures, collection-scoped)
 - Contracts: `tests/Contracts/` (provider contract verification)
-- Launcher: `tests/Launcher/RedeNerd.Launcher.Core.Tests/{Feature}/`
+- Launcher: `tests/Launcher/Rdvex.Launcher.Core.Tests/{Feature}/`
 
 **Naming:**
 - `{Type}Tests.cs` for unit tests (`JavaRuntimeResolverTests.cs`)
@@ -93,7 +93,7 @@ tests/
 │   ├── NetworkProviderContract.cs
 │   └── ReferenceProviderContractTests.cs
 └── Launcher/
-    └── RedeNerd.Launcher.Core.Tests/
+    └── Rdvex.Launcher.Core.Tests/
         ├── Support/
         │   ├── TestWorkspace.cs
         │   ├── StubPlatform.cs
@@ -107,7 +107,7 @@ tests/
 **Suite Organization:**
 
 ```csharp
-namespace RedeNerd.UnitTests.Instances;  // or RedeNerd.IntegrationTests
+namespace Rdvex.UnitTests.Instances;  // or Rdvex.IntegrationTests
 
 /// <summary>
 /// Tests for <see cref="JavaRuntimeResolver"/> Java detection and Adoptium provisioning.

@@ -1,4 +1,4 @@
-namespace RedeNerd.Application.DownloadEngine;
+namespace Rdvex.Application.DownloadEngine;
 
 /// <summary>
 /// A snapshot of what the queue looks like right now.

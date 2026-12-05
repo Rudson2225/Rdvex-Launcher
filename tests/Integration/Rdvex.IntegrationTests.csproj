@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Rdvex.IntegrationTests</RootNamespace>
+    <IsTestProject>true</IsTestProject>
+    <!--
+      xunit.v3 ships its own Microsoft.Testing.Platform runner. The VSTest bridge
+      packages (Microsoft.NET.Test.Sdk, xunit.runner.visualstudio) are deliberately
+      absent: on .NET 10 they make `dotnet test` fail outright rather than degrade.
+    -->
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Application\Rdvex.Application.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Rdvex.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Api\Rdvex.Api.csproj" />
+    <!-- E2E do launcher: fachada LauncherCore + HttpLauncherApi contra a API real. -->
+    <ProjectReference Include="..\..\apps\launcher\Rdvex.Launcher.Core\Rdvex.Launcher.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Bogus" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Respawn" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

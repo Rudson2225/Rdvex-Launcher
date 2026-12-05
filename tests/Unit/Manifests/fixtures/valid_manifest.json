@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "packModLoader": "fabric",
+  "packModLoaderURL": "https://meta.fabricmc.net/v2/versions/loader/0.16.9/1.21.1/server/json",
+  "packModLoaderHash": "0123456789abcdef0123456789abcdef01234567",
+  "mods": [
+    {
+      "name": "Sodium",
+      "url": "https://cdn.modrinth.com/data/AANobbMI/versions/4d4b2f2f/sodium-0.6.5.jar",
+      "sha1": "1111111111111111111111111111111111111111"
+    },
+    {
+      "name": "Lithium",
+      "url": "https://cdn.modrinth.com/data/gvQqBUqZ/versions/9c8f6d5e/lithium-0.14.3.jar",
+      "sha1": "2222222222222222222222222222222222222222"
+    }
+  ],
+  "config": {
+    "memoryMb": 4096,
+    "jvmArgs": [
+      "-XX:+UseG1GC",
+      "-XX:MaxGCPauseMillis=50"
+    ],
+    "enabled": true,
+    "optional": null,
+    "featureFlags": {
+      "experimentalRendering": false,
+      "renderer": "vulkan"
+    }
+  }
+}

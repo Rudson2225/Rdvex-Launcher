@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.DownloadEngine;
+namespace Rdvex.Application.DownloadEngine;
 
 /// <summary>
 /// Fetches a single <see cref="DownloadItem"/> into a destination tree.

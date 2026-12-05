@@ -2,13 +2,13 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RedeNerd.Application.Auth;
-using RedeNerd.Application.Instances;
-using RedeNerd.Application.Providers;
-using RedeNerd.Infrastructure.Persistence;
+using Rdvex.Application.Auth;
+using Rdvex.Application.Instances;
+using Rdvex.Application.Providers;
+using Rdvex.Infrastructure.Persistence;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// Boots the API the way a developer boots it — environment Development — and
@@ -48,6 +48,6 @@ public sealed class HostStartupTests
 
         Assert.NotNull(root.GetRequiredService<ILaunchService>());
         Assert.NotNull(root.GetRequiredService<IModpackProviderRegistry>());
-        Assert.NotNull(root.GetRequiredService<IDbContextFactory<RedeNerdDbContext>>());
+        Assert.NotNull(root.GetRequiredService<IDbContextFactory<RdvexDbContext>>());
     }
 }

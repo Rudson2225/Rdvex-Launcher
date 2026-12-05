@@ -1,8 +1,8 @@
 using FluentAssertions;
-using RedeNerd.Domain.Identity;
+using Rdvex.Domain.Identity;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Identity;
+namespace Rdvex.UnitTests.Identity;
 
 public sealed class PermissionMatrixTests
 {

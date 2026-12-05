@@ -2,13 +2,13 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Configuration;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.Persistence.Entities;
-using RedeNerd.Infrastructure.Providers;
+using Rdvex.Application.Abstractions;
+using Rdvex.Domain.Identity;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.Persistence.Entities;
+using Rdvex.Infrastructure.Providers;
 
-namespace RedeNerd.Infrastructure.Persistence;
+namespace Rdvex.Infrastructure.Persistence;
 
 /// <summary>
 /// Applies migrations at startup and seeds the reference data.
@@ -19,7 +19,7 @@ namespace RedeNerd.Infrastructure.Persistence;
 /// Nothing here invents a usable account for an attacker who finds the API first.
 /// </summary>
 public sealed class DatabaseInitializer(
-    RedeNerdDbContext db,
+    RdvexDbContext db,
     IConfiguration configuration,
     IClock clock,
     IProviderStateStore providerStates,
@@ -181,8 +181,8 @@ public sealed class DatabaseInitializer(
     [
         new(
             "rn-all-in-one",
-            "rede-nerd-all-in-one",
-            "Rede Nerd All In One",
+            "rdvex-all-in-one",
+            "Rdvex All In One",
             "Pacote completo da rede, com todos os mods essenciais em um único download e hashes verificados.",
             1280,
             ["1.20.1"],
@@ -192,15 +192,15 @@ public sealed class DatabaseInitializer(
                 [
                     new(
                         "mods/rn-core.jar",
-                        "https://redenerd.example/modpacks/rn-all-in-one/1.0.0/rn-core.jar",
+                        "https://rdvex.example/modpacks/rn-all-in-one/1.0.0/rn-core.jar",
                         1_048_576,
                         "5b4464b3cd5f2a1924552a0cf84f9ddf7d60adf586b5d21bacf2a207eb607fc3380ee1e766d48cb5740f68d843958958253e11e2f62a6e0253136dea6479151a"),
                 ]),
             ]),
         new(
             "rn-essentials",
-            "rede-nerd-essentials",
-            "Rede Nerd Essentials",
+            "rdvex-essentials",
+            "Rdvex Essentials",
             "Base mínima para jogar na rede: apenas o que é necessário para começar.",
             640,
             ["1.20.1"],
@@ -210,7 +210,7 @@ public sealed class DatabaseInitializer(
                 [
                     new(
                         "mods/rn-essentials.jar",
-                        "https://redenerd.example/modpacks/rn-essentials/1.0.0/rn-essentials.jar",
+                        "https://rdvex.example/modpacks/rn-essentials/1.0.0/rn-essentials.jar",
                         524_288,
                         "7377fe78cd31958a93960f04824fcafcc8642d88cd6f9e6f04b3bbc695c5210c8011e52590d60d8ed8ce50aaa58ec02e5f28004fddf237d380ddadfb34073d89"),
                 ]),

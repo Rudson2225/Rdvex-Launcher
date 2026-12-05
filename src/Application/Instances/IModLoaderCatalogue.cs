@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Instances;
+namespace Rdvex.Application.Instances;
 
 /// <summary>
 /// Describes a mod loader that can be installed into an instance, exactly as

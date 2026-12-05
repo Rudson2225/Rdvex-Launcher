@@ -1,14 +1,14 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
-using RedeNerd.Api.Infrastructure;
-using RedeNerd.Api.Middleware;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.DependencyInjection;
-using RedeNerd.Infrastructure;
-using RedeNerd.Infrastructure.Providers;
-using RedeNerd.Infrastructure.Logging;
-using RedeNerd.Infrastructure.Persistence;
+using Rdvex.Api.Infrastructure;
+using Rdvex.Api.Middleware;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.DependencyInjection;
+using Rdvex.Infrastructure;
+using Rdvex.Infrastructure.Providers;
+using Rdvex.Infrastructure.Logging;
+using Rdvex.Infrastructure.Persistence;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Compact;
@@ -50,7 +50,7 @@ Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
     .Enrich.FromLogContext()
-    .Enrich.WithProperty("Application", "RedeNerd.Api")
+    .Enrich.WithProperty("Application", "Rdvex.Api")
     .Enrich.With(new RedactingEnricher())
     .WriteTo.Console(new RenderedCompactJsonFormatter())
     .CreateLogger();
@@ -62,7 +62,7 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
     .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
     .Enrich.FromLogContext()
-    .Enrich.WithProperty("Application", "RedeNerd.Api")
+    .Enrich.WithProperty("Application", "Rdvex.Api")
     .Enrich.With(new RedactingEnricher())
     .WriteTo.Console(new RenderedCompactJsonFormatter()));
 
@@ -91,9 +91,9 @@ try
     // reach a controller.
     // -----------------------------------------------------------------------
     builder.Services.AddHttpContextAccessor();
-    builder.Services.AddSingleton<RedeNerd.Application.Abstractions.IRequestContext, HttpRequestContext>();
-    builder.Services.AddRedeNerdAuthentication(builder.Configuration);
-    builder.Services.AddRedeNerdRateLimiting(builder.Configuration);
+    builder.Services.AddSingleton<Rdvex.Application.Abstractions.IRequestContext, HttpRequestContext>();
+    builder.Services.AddRdvexAuthentication(builder.Configuration);
+    builder.Services.AddRdvexRateLimiting(builder.Configuration);
 
     builder.Services.AddProblemDetails(options =>
         options.CustomizeProblemDetails = context =>
@@ -202,7 +202,7 @@ try
 
     app.MapGet("/api/version", (IClock clock) => Results.Ok(new
     {
-        name = "RedeNerd API",
+        name = "Rdvex API",
         version = typeof(Program).Assembly.GetName().Version?.ToString(),
         utc = clock.UtcNow,
     }));
@@ -224,7 +224,7 @@ try
         await initializer.InitializeAsync();
     }
 
-    Log.Information("RedeNerd API iniciado.");
+    Log.Information("Rdvex API iniciado.");
     app.Run();
     return 0;
 }

@@ -1,4 +1,4 @@
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 /// <summary>
 /// Settings for one provider inside <see cref="ProviderOptions.Entries"/>.

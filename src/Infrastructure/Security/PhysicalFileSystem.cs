@@ -1,9 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Abstractions;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 /// <summary>
 /// The public half of the file system, plus the two operations that cannot be
@@ -56,7 +56,7 @@ public sealed class PhysicalFileSystem : IFileSystem
             path,
             FileMode.Create,
             FileAccess.Write,
-            FileShare.None,
+            FileShare.Read,
             bufferSize: 64 * 1024,
             FileOptions.Asynchronous | FileOptions.SequentialScan);
     }

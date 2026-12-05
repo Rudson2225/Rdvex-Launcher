@@ -1,9 +1,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Modpacks;
+namespace Rdvex.Application.Modpacks;
 
 /// <summary>
 /// Resolves a modpack's dependency graph.

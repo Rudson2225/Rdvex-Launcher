@@ -5,10 +5,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.DownloadEngine;
+namespace Rdvex.Infrastructure.DownloadEngine;
 
 /// <summary>
 /// In-memory download queue with thread-safe operations.

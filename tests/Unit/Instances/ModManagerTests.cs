@@ -1,14 +1,14 @@
 using System.Text;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.InstanceManagerImpl;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Instances;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.InstanceManagerImpl;
 using NSubstitute;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Instances;
+namespace Rdvex.UnitTests.Instances;
 
 public sealed class ModManagerTests
 {

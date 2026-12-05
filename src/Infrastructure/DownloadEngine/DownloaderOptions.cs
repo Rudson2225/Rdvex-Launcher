@@ -11,10 +11,10 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.DownloadEngine;
+namespace Rdvex.Infrastructure.DownloadEngine;
 
 /// <summary>
 /// Options for the downloader.
@@ -295,7 +295,7 @@ public sealed class HttpDownloader : IDownloader
                 partialPath,
                 FileMode.Append,
                 FileAccess.Write,
-                FileShare.None,
+                FileShare.Read,
                 _options.BufferSize,
                 useAsync: true);
 
@@ -415,7 +415,7 @@ public sealed class HttpDownloader : IDownloader
 
         {
             await using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read, _options.BufferSize, useAsync: true);
-            await using var destination = new FileStream(partialPath, FileMode.Create, FileAccess.Write, FileShare.None, _options.BufferSize, useAsync: true);
+            await using var destination = new FileStream(partialPath, FileMode.Create, FileAccess.Write, FileShare.Read, _options.BufferSize, useAsync: true);
             using var digests = DigestWriter.Create(targets);
 
             var buffer = new byte[_options.BufferSize];

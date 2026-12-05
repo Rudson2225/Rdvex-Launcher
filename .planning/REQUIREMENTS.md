@@ -1,4 +1,4 @@
-# Requirements: RedeNerd Launcher
+# Requirements: Rdvex Launcher
 
 **Defined:** 2026-10-04
 **Core Value:** A working end-to-end flow: catalogue → select modpack → get manifest → resolve dependencies → download → install → verify → launch Minecraft — using existing components without reimplementation.
@@ -23,13 +23,13 @@
 
 ### Launch Service
 
-- [ ] **LAUNCH-01**: Launcher.Core LaunchService implements ILaunchService using JavaRuntimeSelector and ProcessManager
-- [ ] **LAUNCH-02**: LaunchService resolves Java for instance's JavaMajorVersion requirement
-- [ ] **LAUNCH-03**: LaunchService builds classpath from instance libraries/ and versions/
-- [ ] **LAUNCH-04**: LaunchService resolves main class from loader.json or falls back to vanilla
-- [ ] **LAUNCH-05**: LaunchService starts JVM via ProcessManager with correct arguments and working directory
-- [ ] **LAUNCH-06**: ProcessManager registered in LauncherCore options (uncomment in Program.cs)
-- [ ] **LAUNCH-07**: Launch returns InstanceLaunchResult with PID on success, typed error on failure
+- [x] **LAUNCH-01**: Launcher.Core LaunchService implements ILaunchService using JavaRuntimeSelector and ProcessManager
+- [x] **LAUNCH-02**: LaunchService resolves Java for instance's JavaMajorVersion requirement
+- [x] **LAUNCH-03**: LaunchService builds classpath from instance libraries/ and versions/
+- [x] **LAUNCH-04**: LaunchService resolves main class from loader.json or falls back to vanilla
+- [x] **LAUNCH-05**: LaunchService starts JVM via ProcessManager with correct arguments and working directory
+- [x] **LAUNCH-06**: ProcessManager registered in LauncherCore options (uncomment in Program.cs)
+- [x] **LAUNCH-07**: Launch returns InstanceLaunchResult with PID on success, typed error on failure
 
 ### Desktop UI Integration
 

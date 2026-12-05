@@ -1,4 +1,4 @@
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 /// <summary>
 /// The providers this installation has, keyed by configuration id.

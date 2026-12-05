@@ -1,12 +1,12 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.Providers;
-using RedeNerd.Infrastructure.Providers.RateLimiting;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.Providers;
+using Rdvex.Infrastructure.Providers.RateLimiting;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Providers;
+namespace Rdvex.UnitTests.Providers;
 
 /// <summary>
 /// The per-provider token bucket (ARCHITECTURE.md §3.5).

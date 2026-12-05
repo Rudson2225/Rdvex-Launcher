@@ -4,9 +4,9 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.DownloadEngine;
+using Rdvex.Application.DownloadEngine;
 
-namespace RedeNerd.Infrastructure.DownloadEngine;
+namespace Rdvex.Infrastructure.DownloadEngine;
 
 /// <summary>
 /// File-based download cache organized by hash algorithm and value.
@@ -27,7 +27,7 @@ public sealed class FileDownloadCache : IDownloadCache
         _logger = logger;
         _cacheRoot = cacheRoot ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "RedeNerd",
+            "Rdvex",
             "DownloadCache");
         Directory.CreateDirectory(_cacheRoot);
     }

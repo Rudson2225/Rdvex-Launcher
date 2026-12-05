@@ -3,23 +3,23 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using RedeNerd.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Persistence;
 using Respawn;
 using Respawn.Graph;
 
-namespace RedeNerd.ProviderContractTests;
+namespace Rdvex.ProviderContractTests;
 
 /// <summary>
 /// The real PostgreSQL the contract tests run against.
 ///
 /// Uses the same embedded server as the integration tests. The connection string is
-/// supplied by <c>REDENERD_TEST_POSTGRES</c> and defaults to the embedded server
+/// supplied by <c>RDVEX_TEST_POSTGRES</c> and defaults to the embedded server
 /// <c>scripts/db.sh</c> starts.
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
     public const string DefaultConnectionString =
-        "Host=127.0.0.1;Port=5433;Database=redenerd_test;Username=postgres";
+        "Host=127.0.0.1;Port=5433;Database=rdvex_test;Username=postgres";
 
     public string ConnectionString { get; private set; } = null!;
 
@@ -30,7 +30,7 @@ public sealed class PostgresFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        ConnectionString = Environment.GetEnvironmentVariable("REDENERD_TEST_POSTGRES")
+        ConnectionString = Environment.GetEnvironmentVariable("RDVEX_TEST_POSTGRES")
             ?? DefaultConnectionString;
 
         // IMPORTANT: Set environment BEFORE creating the factory, same as Integration tests.
@@ -39,7 +39,15 @@ public sealed class PostgresFixture : IAsyncLifetime
         ApiFactory.PublishConfiguration(ConnectionString);
 
         Factory = new ApiFactory();
-        await Factory.Services.GetRequiredService<RedeNerdDbContext>().Database.MigrateAsync(TestContext.Current.CancellationToken);
+        await Factory.Services.GetRequiredService<RdvexDbContext>().Database.MigrateAsync(TestContext.Current.CancellationToken);
+        // The provider contract reads the reference catalogue, so the database
+        // must actually contain it. Seeding here keeps this project independent
+        // of whether the integration suite happened to run first.
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DatabaseInitializer>()
+                .SeedAsync(TestContext.Current.CancellationToken);
+        }
 
         var connection = new Npgsql.NpgsqlConnection(ConnectionString);
         await connection.OpenAsync();

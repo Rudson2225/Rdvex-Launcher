@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Community;
+namespace Rdvex.Domain.Community;
 
 public enum CommunityLinkType
 {

@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 /// <summary>
 /// The providers available to this process, resolved once from configuration.

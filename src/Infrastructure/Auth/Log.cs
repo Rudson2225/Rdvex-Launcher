@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RedeNerd.Infrastructure.Auth;
+namespace Rdvex.Infrastructure.Auth;
 
 /// <summary>
 /// Source-generated log messages for the auth service.

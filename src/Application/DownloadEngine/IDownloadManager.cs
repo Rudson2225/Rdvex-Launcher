@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.DownloadEngine;
+namespace Rdvex.Application.DownloadEngine;
 
 /// <summary>
 /// Runs a plan: the concurrency limit, the retry policy, and the pause and resume

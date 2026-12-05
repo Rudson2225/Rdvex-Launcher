@@ -1,6 +1,6 @@
-using RedeNerd.Application.Instances;
+using Rdvex.Application.Instances;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 /// <summary>
 /// Adapts <see cref="IProcessExecutor"/> to a platform-specific process manager.

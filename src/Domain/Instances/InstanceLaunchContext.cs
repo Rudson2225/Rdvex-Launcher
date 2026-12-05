@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Instances;
+namespace Rdvex.Domain.Instances;
 
 /// <summary>
 /// Everything needed to launch an instance: Java path, memory, game directory.

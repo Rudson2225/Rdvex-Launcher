@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace RedeNerd.Infrastructure.Persistence.Migrations;
+namespace Rdvex.Infrastructure.Persistence.Migrations;
 
 /// <summary>
 /// The GIN full-text index ARCHITECTURE.md §10 asks for over

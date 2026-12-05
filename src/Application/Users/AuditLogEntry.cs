@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Identity;
+using Rdvex.Domain.Identity;
 
-namespace RedeNerd.Application.Users;
+namespace Rdvex.Application.Users;
 
 /// <summary>How a caller asked to see a list of accounts.</summary>
 public sealed record UserQuery

@@ -1,8 +1,8 @@
-# RedeNerd Launcher
+# Rdvex Launcher
 
 ## What This Is
 
-RedeNerd Launcher is a Minecraft modpack launcher with an ASP.NET Core backend API and an Avalonia cross-platform desktop application. It manages modpacks from multiple sources (CurseForge, internal "Nossa Rede" catalogue), handles dependency resolution, downloads with integrity verification, instance lifecycle (install, update, repair, verify), and launches Minecraft with the correct Java runtime and classpath.
+Rdvex Launcher is a Minecraft modpack launcher with an ASP.NET Core backend API and an Avalonia cross-platform desktop application. It manages modpacks from multiple sources (CurseForge, internal "Nossa Rede" catalogue), handles dependency resolution, downloads with integrity verification, instance lifecycle (install, update, repair, verify), and launches Minecraft with the correct Java runtime and classpath.
 
 The desktop app runs on Linux (with platform adapters for file system, Java detection, process management, and accounts). The backend provides the catalogue, modpack metadata, version manifests, and download URLs — the launcher executes the local install/launch flow.
 

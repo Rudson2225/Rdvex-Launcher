@@ -9,13 +9,13 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.DownloadEngine;
-using RedeNerd.Application.Instances;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.InstanceManagerImpl;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.DownloadEngine;
+using Rdvex.Application.Instances;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.InstanceManagerImpl;
 
-namespace RedeNerd.Infrastructure.Loaders;
+namespace Rdvex.Infrastructure.Loaders;
 
 /// <summary>
 /// Forge loader provider that fetches loader versions from Forge Maven metadata

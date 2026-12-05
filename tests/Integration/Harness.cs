@@ -3,16 +3,16 @@ using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Instances;
-using RedeNerd.Application.Modpacks;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.DownloadEngine;
-using RedeNerd.Infrastructure.InstanceManagerImpl;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Application.Instances;
+using Rdvex.Application.Modpacks;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.DownloadEngine;
+using Rdvex.Infrastructure.InstanceManagerImpl;
+using Rdvex.Infrastructure.Security;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// FASE 7's gate, end to end: a loader catalogue answered from a loopback
@@ -240,7 +240,7 @@ public sealed class ModLoaderGateTests
             Path = manifestPath,
             DownloadUrl = url,
             Size = body?.Length ?? 0,
-            Hashes = [RedeNerd.Domain.Modpacks.FileHash.Create(HashAlgorithmKind.Sha512, sha512, isAuthoritative: true)],
+            Hashes = [Rdvex.Domain.Modpacks.FileHash.Create(HashAlgorithmKind.Sha512, sha512, isAuthoritative: true)],
         };
 
         return new ModLoaderRelease
@@ -269,7 +269,7 @@ public sealed class ModLoaderGateTests
 
         public Harness()
         {
-            var root = Path.Combine(Path.GetTempPath(), "redenerd-loader-gate", Guid.NewGuid().ToString("N"));
+            var root = Path.Combine(Path.GetTempPath(), "rdvex-loader-gate", Guid.NewGuid().ToString("N"));
             Destination = Path.Combine(root, "destination");
             Directory.CreateDirectory(Destination);
 

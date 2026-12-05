@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Modpacks;
+namespace Rdvex.Domain.Modpacks;
 
 public enum ModpackSortOrder
 {

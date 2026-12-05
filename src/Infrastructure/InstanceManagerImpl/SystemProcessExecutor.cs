@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using RedeNerd.Application.Instances;
+using Rdvex.Application.Instances;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 /// <summary>
 /// Runs a process with <see cref="System.Diagnostics.Process"/>.

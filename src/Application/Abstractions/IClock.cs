@@ -1,4 +1,4 @@
-namespace RedeNerd.Application.Abstractions;
+namespace Rdvex.Application.Abstractions;
 
 /// <summary>
 /// Time as a dependency. Anything that stamps a date or measures a duration takes

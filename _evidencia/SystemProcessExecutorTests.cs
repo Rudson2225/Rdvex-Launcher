@@ -1,9 +1,9 @@
 using System.ComponentModel;
-using RedeNerd.Application.Instances;
-using RedeNerd.Infrastructure.InstanceManagerImpl;
+using Rdvex.Application.Instances;
+using Rdvex.Infrastructure.InstanceManagerImpl;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Instances;
+namespace Rdvex.UnitTests.Instances;
 
 /// <summary>
 /// The executor behind <see cref="LaunchService"/>. Real child processes, not

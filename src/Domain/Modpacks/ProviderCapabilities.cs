@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Modpacks;
+namespace Rdvex.Domain.Modpacks;
 
 /// <summary>
 /// What a provider is actually able to do. The search UI and the installer read

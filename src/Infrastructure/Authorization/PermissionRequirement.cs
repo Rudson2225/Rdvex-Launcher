@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using RedeNerd.Domain.Identity;
+using Rdvex.Domain.Identity;
 
-namespace RedeNerd.Infrastructure.Authorization;
+namespace Rdvex.Infrastructure.Authorization;
 
 /// <summary>
 /// Turns the role in a validated token into the permissions it grants.

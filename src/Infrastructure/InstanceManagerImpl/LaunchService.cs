@@ -1,10 +1,10 @@
 using Microsoft.Extensions.Logging;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Instances;
-using RedeNerd.Application.Modpacks;
-using RedeNerd.Domain.Instances;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Instances;
+using Rdvex.Application.Modpacks;
+using Rdvex.Domain.Instances;
 
-namespace RedeNerd.Infrastructure.InstanceManagerImpl;
+namespace Rdvex.Infrastructure.InstanceManagerImpl;
 
 /// <summary>
 /// Orchestrates launching a Minecraft instance. Validates the instance,

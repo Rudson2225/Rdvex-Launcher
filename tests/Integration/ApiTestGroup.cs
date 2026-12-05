@@ -1,4 +1,4 @@
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// One API host and one database, shared by every integration test class.

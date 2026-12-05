@@ -1,9 +1,9 @@
 using System.Threading.RateLimiting;
 using System.Security.Claims;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Infrastructure.Security;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace RedeNerd.Api.Infrastructure;
+namespace Rdvex.Api.Infrastructure;
 
 /// <summary>
 /// Named rate-limit policies (§11 control 5).
@@ -33,7 +33,7 @@ public static class RateLimitingPolicies
     /// </summary>
     public const int AuthPermitsPerMinute = 20;
 
-    public static void AddRedeNerdRateLimiting(this IServiceCollection services, IConfiguration configuration)
+    public static void AddRdvexRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
 

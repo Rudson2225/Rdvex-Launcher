@@ -1,16 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.Persistence;
-using RedeNerd.Infrastructure.Providers;
-using RedeNerd.Infrastructure.Providers.Network;
-using RedeNerd.Application.Modpacks;
-using RedeNerd.Infrastructure.Providers.RateLimiting;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.Persistence;
+using Rdvex.Infrastructure.Providers;
+using Rdvex.Infrastructure.Providers.Network;
+using Rdvex.Application.Modpacks;
+using Rdvex.Infrastructure.Providers.RateLimiting;
 using Xunit;
 
-namespace RedeNerd.ProviderContractTests;
+namespace Rdvex.ProviderContractTests;
 
 /// <summary>
 /// The Network provider contract test against the real PostgreSQL seed.
@@ -46,7 +46,7 @@ public sealed class NetworkProviderContract : ModpackProviderContract
         // constructor and store it.
         var scope = _postgres.Factory.Services.CreateScope();
         _scope = scope; // Keep alive until Dispose
-        var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<RedeNerdDbContext>>();
+        var dbFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<RdvexDbContext>>();
         var stateStore = scope.ServiceProvider.GetRequiredService<IProviderStateStore>();
         var scopeFactory = scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>();
 

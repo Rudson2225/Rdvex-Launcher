@@ -1,0 +1,33 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "API Catalogue Endpoints",
+      "status": "in_progress"
+    },
+    {
+      "number": "2",
+      "name": "Real ILauncherApi + LauncherCore Integration",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "LauncherCore LaunchService + ProcessManager",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Desktop UI Integration + End-to-End Test",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd:progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 02 of 4 · 0% · executing"
+  },
+  "updated_at": "2026-10-06T02:06:23.060Z"
+}

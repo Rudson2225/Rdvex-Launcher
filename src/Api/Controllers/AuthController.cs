@@ -1,24 +1,24 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using RedeNerd.Api.Infrastructure;
-using RedeNerd.Api.Middleware;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Application.Auth;
-using RedeNerd.Infrastructure.Authorization;
+using Rdvex.Api.Infrastructure;
+using Rdvex.Api.Middleware;
+using Rdvex.Application.Abstractions;
+using Rdvex.Application.Auth;
+using Rdvex.Infrastructure.Authorization;
 
 // The HTTP shapes and the Application commands deliberately share names: a
 // register request is a register request at both layers. Aliasing one side makes
 // the layer visible at every call site instead of relying on which `using` won.
-using ApiLoginRequest = RedeNerd.Api.Contracts.LoginRequest;
-using TwoFactorCodeRequest = RedeNerd.Api.Contracts.TwoFactorCodeRequest;
-using ApiPasswordResetRequest = RedeNerd.Api.Contracts.PasswordResetRequest;
-using ApiRegisterRequest = RedeNerd.Api.Contracts.RegisterRequest;
-using ApiResetPasswordRequest = RedeNerd.Api.Contracts.ResetPasswordRequest;
-using TwoFactorEnrollmentResponse = RedeNerd.Api.Contracts.TwoFactorEnrollmentResponse;
-using TokenResponse = RedeNerd.Api.Contracts.TokenResponse;
+using ApiLoginRequest = Rdvex.Api.Contracts.LoginRequest;
+using TwoFactorCodeRequest = Rdvex.Api.Contracts.TwoFactorCodeRequest;
+using ApiPasswordResetRequest = Rdvex.Api.Contracts.PasswordResetRequest;
+using ApiRegisterRequest = Rdvex.Api.Contracts.RegisterRequest;
+using ApiResetPasswordRequest = Rdvex.Api.Contracts.ResetPasswordRequest;
+using TwoFactorEnrollmentResponse = Rdvex.Api.Contracts.TwoFactorEnrollmentResponse;
+using TokenResponse = Rdvex.Api.Contracts.TokenResponse;
 
-namespace RedeNerd.Api.Controllers;
+namespace Rdvex.Api.Controllers;
 
 /// <summary>
 /// The auth surface.
@@ -295,7 +295,7 @@ public sealed class AuthController(IAuthService auth, IRequestContext request) :
     private static ProblemDetails Problem(string? detail, string type) => new()
     {
         Detail = detail,
-        Type = $"https://redenerd.example/problemas/{type}",
+        Type = $"https://rdvex.example/problemas/{type}",
         Title = type,
     };
 }

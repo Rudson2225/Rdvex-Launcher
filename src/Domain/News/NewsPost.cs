@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.News;
+namespace Rdvex.Domain.News;
 
 public enum NewsStatus
 {

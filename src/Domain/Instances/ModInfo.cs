@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Instances;
+namespace Rdvex.Domain.Instances;
 
 /// <summary>
 /// Information about a single mod installed in an instance.

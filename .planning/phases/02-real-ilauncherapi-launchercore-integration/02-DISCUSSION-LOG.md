@@ -26,7 +26,7 @@
 
 | Option | Description | Selected |
 |--------|-------------|----------|
-| appsettings.json + env override (Recommended) | appsettings.json (e.g. http://localhost:5000) bundled with Desktop, overridable by REDENERD_API_URL env var. Simple, testable, one config knob. Recommended — introduces the config story this phase needs anyway. | ✓ |
+| appsettings.json + env override (Recommended) | appsettings.json (e.g. http://localhost:5000) bundled with Desktop, overridable by RDVEX_API_URL env var. Simple, testable, one config knob. Recommended — introduces the config story this phase needs anyway. | ✓ |
 | Hardcoded localhost | Just hardcode http://localhost:5000 in HttpLauncherApi for now. Zero files, but ships a baked-in dev URL and complicates any non-dev run. | |
 | Full Options + ValidateOnStart | Full Microsoft.Extensions.Configuration + Options pattern (LauncherApiOptions with ValidateOnStart). Matches backend conventions but heavier than Desktop needs right now. | |
 

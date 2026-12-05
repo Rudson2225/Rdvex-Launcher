@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Installations;
+using Rdvex.Domain.Installations;
 
-namespace RedeNerd.Application.Installations;
+namespace Rdvex.Application.Installations;
 
 /// <summary>
 /// Takes and returns point-in-time copies of an instance's saves and configuration.

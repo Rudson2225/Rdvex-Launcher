@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 /// <summary>
 /// RFC 6238 time-based one-time passwords, and RFC 3548 Base32 for the shared

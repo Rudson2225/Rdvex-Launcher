@@ -1,4 +1,4 @@
-namespace RedeNerd.Application.Instances;
+namespace Rdvex.Application.Instances;
 
 /// <summary>
 /// Abstraction for executing a process. The Infrastructure layer adapts this

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RedeNerd.Infrastructure.Persistence;
+namespace Rdvex.Infrastructure.Persistence;
 
 /// <summary>Source-generated log messages for startup and migration.</summary>
 internal static partial class Log

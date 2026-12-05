@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Modpacks;
+namespace Rdvex.Domain.Modpacks;
 
 /// <summary>
 /// Identifies where a modpack or file originated. Modelled as a closed set with an

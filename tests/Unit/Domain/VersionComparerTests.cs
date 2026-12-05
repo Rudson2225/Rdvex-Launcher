@@ -1,8 +1,8 @@
 using FluentAssertions;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Domain;
+namespace Rdvex.UnitTests.Domain;
 
 /// <summary>
 /// Tests for <see cref="VersionComparer"/> numeric-aware version ordering.

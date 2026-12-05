@@ -1,0 +1,377 @@
+using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Rdvex.Launcher.Core.Api;
+using Rdvex.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Abstractions.Api;
+using Rdvex.Launcher.Core.Domain.Events;
+using Rdvex.Launcher.Core.Domain.Manifest;
+
+namespace Rdvex.Launcher.Desktop.ViewModels;
+
+public partial class MainWindowViewModel : ObservableObject
+{
+    private readonly LauncherCore _core;
+    private readonly ILauncherEventBus _events;
+    private readonly IPathProvider _paths;
+
+    [ObservableProperty]
+    private bool _isLoading = true;
+
+    [ObservableProperty]
+    private string _statusMessage = "Iniciando...";
+
+    [ObservableProperty]
+    private ObservableCollection<InstanceItem> _instances = new();
+
+    [ObservableProperty]
+    private InstanceItem? _selectedInstance;
+
+    [ObservableProperty]
+    private bool _isOperationRunning;
+
+    [ObservableProperty]
+    private string _operationStatus = string.Empty;
+
+    [ObservableProperty]
+    private double _operationProgress;
+
+    [ObservableProperty]
+    private InstanceItem? _selectedInstanceForLaunch;
+
+    [ObservableProperty]
+    private bool _isInstalling;
+
+    [ObservableProperty]
+    private bool _isLaunching;
+
+    [ObservableProperty]
+    private string _installStatus = string.Empty;
+
+    [ObservableProperty]
+    private int _installProgressPct;
+
+    public ObservableCollection<string> LogMessages { get; } = new();
+
+    [ObservableProperty]
+    private ObservableCollection<CatalogItem> _searchResults = new();
+
+    [ObservableProperty]
+    private string _searchText = string.Empty;
+
+    [ObservableProperty]
+    private CatalogItem? _selectedCatalogItem = null;
+
+    [ObservableProperty]
+    private ObservableCollection<VersionItem> _selectedVersions = new();
+
+    [ObservableProperty]
+    private VersionItem? _selectedVersion = null;
+
+    [ObservableProperty]
+    private bool _isSearching = false;
+
+    [RelayCommand]
+    private async Task SearchModpacksAsync()
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_searchText))
+            {
+                AddLog("Texto de busca vazio.");
+                return;
+            }
+
+            _isSearching = true;
+            StatusMessage = "Consultando catálogo...";
+
+            var query = new ModpackSearchQuery { Text = _searchText };
+            var result = await _core.Api?.SearchModpacksAsync(query, CancellationToken.None);
+
+            if (result == null)
+            {
+                AddLog("API não configurada – não foi possível buscar modpacks.");
+                StatusMessage = "Erro";
+                _isSearching = false;
+                return;
+            }
+
+            SearchResults = new ObservableCollection<CatalogItem>(
+                result.Items.Select(m => new CatalogItem(m.Id, m.Name, m.Summary ?? string.Empty)));
+        }
+        catch (Exception ex)
+        {
+            AddLog($"Falha ao buscar modpacks: {ex.Message}");
+            StatusMessage = "Erro";
+        }
+        finally
+        {
+            _isSearching = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task LoadVersionsAsync(CatalogItem? item)
+    {
+        if (item == null) return;
+
+        try
+        {
+            StatusMessage = "Carregando versões...";
+            var versions = await _core.Api?.GetVersionsAsync(item.Id, CancellationToken.None);
+
+            if (versions == null)
+            {
+                AddLog($"Versões não encontradas para {item.Id}");
+                return;
+            }
+
+            SelectedVersions = new ObservableCollection<VersionItem>(
+                versions.Select(v => new VersionItem(v.Id, v.Name, v.MinecraftVersion, v.LoaderVersion)));
+        }
+        catch (Exception ex)
+        {
+            AddLog($"Erro ao carregar versões: {ex.Message}");
+            StatusMessage = "Erro";
+        }
+    }
+
+    [RelayCommand]
+    private async Task InstallFromCatalogAsync(VersionItem? version)
+    {
+        if (version == null) return;
+
+        try
+        {
+            StatusMessage = "Obtendo manifesto...";
+            var manifest = await _core.FetchManifestAsync(version.Id, version.Id, CancellationToken.None);
+
+            if (manifest == null)
+            {
+                AddLog("Manifesto nulo – nada a instalar.");
+                return;
+            }
+
+            var installRequest = new Rdvex.Launcher.Core.Application.Instances.InstallRequest
+            {
+                Manifest = manifest,
+                OverwriteExisting = false,
+            };
+
+            await _core.InstallAsync(installRequest, null, CancellationToken.None);
+
+            StatusMessage = "Instalação concluída";
+            AddLog("Modpack instalado com sucesso");
+        }
+        catch (Exception ex)
+        {
+            AddLog($"Falha na instalação: {ex.Message}");
+            StatusMessage = "Erro";
+        }
+    }
+
+    [RelayCommand]
+    private async Task RepairInstanceAsync(InstanceItem? item)
+    {
+        if (item == null) return;
+
+        try
+        {
+            AddLog($"Iniciando reparo: {item.Name}");
+            var result = await _core.RepairAsync(item.Manifest.InstanceId);
+
+            if (result.Changed)
+            {
+                AddLog($"Reparo concluído: {result.RepairedFileCount} arquivo(s) reparado(s)");
+            }
+            else
+            {
+                AddLog("Reparo: nada a fazer");
+            }
+
+            if (result.UnrepairablePaths.Count > 0)
+            {
+                AddLog($"Arquivos irrecuperáveis: {result.UnrepairablePaths.Count}");
+            }
+
+            await ReloadInstancesAsync();
+        }
+        catch (Exception ex)
+        {
+            AddLog($"Erro no reparo: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private async Task InstallInstanceAsync(InstanceItem? item)
+    {
+        if (item == null) return;
+
+        try
+        {
+            IsInstalling = true;
+            InstallStatus = "Iniciando instalacao: " + item.Name;
+            InstallProgressPct = 0;
+
+            var installRequest = new Rdvex.Launcher.Core.Application.Instances.InstallRequest
+            {
+                Manifest = item.Manifest,
+                OverwriteExisting = false,
+            };
+
+            await _core.InstallAsync(installRequest, null, CancellationToken.None);
+
+            IsInstalling = false;
+            InstallStatus = "Instalacao concluida";
+            InstallProgressPct = 100;
+            await ReloadInstancesAsync();
+        }
+        catch (Exception ex)
+        {
+            IsInstalling = false;
+            InstallStatus = "Erro: " + ex.Message;
+            AddLog("Erro na instalacao: " + ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private async Task LaunchInstanceAsync(InstanceItem? item)
+    {
+        if (item == null) return;
+
+        try
+        {
+            IsLaunching = true;
+            OperationStatus = "Lancando: " + item.Name;
+            OperationProgress = 0;
+            IsOperationRunning = true;
+
+            var launchContext = new Rdvex.Launcher.Core.Application.Instances.InstanceLaunchContext
+            {
+                InstanceId = item.Manifest.InstanceId,
+                InstanceName = item.Manifest.InstanceName,
+                Manifest = item.Manifest,
+                JavaPath = item.Manifest.JavaMajorVersion.HasValue ? item.Manifest.JavaMajorVersion.Value.ToString() : null,
+                AdditionalArguments = null,
+                MemoryMb = null,
+            };
+
+            var launchResult = await _core.LaunchAsync(item.Manifest.InstanceId, launchContext, CancellationToken.None);
+
+            IsLaunching = false;
+            OperationStatus = launchResult.ErrorCode is null ? "Lancamento OK (PID: " + launchResult.ProcessId.Value + ")" : "Erro: " + launchResult.ErrorCode;
+            OperationProgress = 100;
+            IsOperationRunning = false;
+
+            if (launchResult.ProcessId.HasValue)
+            {
+                AddLog("Lancamento bem-sucedido. PID: " + launchResult.ProcessId.Value);
+            }
+            else
+            {
+                AddLog("Lancamento falhou: " + launchResult.ErrorMessage);
+            }
+        }
+        catch (Exception ex)
+        {
+            IsLaunching = false;
+            OperationStatus = "Erro no lancamento: " + ex.Message;
+            OperationProgress = 0;
+            IsOperationRunning = false;
+            AddLog("Erro no lancamento: " + ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void OpenInstanceFolder(InstanceItem? item)
+    {
+        if (item == null) return;
+
+        var instancePath = Path.Combine(_paths.InstancesDirectory, item.Manifest.InstanceId);
+        try
+        {
+            System.Diagnostics.Process.Start("xdg-open", instancePath);
+    }
+        catch (Exception ex)
+        {
+            AddLog($"Erro ao abrir pasta: {ex.Message}");
+        }
+    }
+
+    private void AddLog(string message)
+    {
+        var timestamp = DateTime.Now.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+        LogMessages.Insert(0, $"[{timestamp}] {message}");
+        if (LogMessages.Count > 100)
+        {
+            LogMessages.RemoveAt(LogMessages.Count - 1);
+        }
+    }
+
+    // Top-level partial class, NOT nested inside MainWindowViewModel
+    public partial class InstanceItem : ObservableObject
+    {
+        public InstanceItem(LauncherManifest manifest)
+        {
+            Manifest = manifest;
+            Name = manifest.InstanceName;
+            MinecraftVersion = manifest.MinecraftVersion;
+            Loader = manifest.Loader;
+            SizeBytes = manifest.TotalSize;
+            LastVerified = manifest.LastVerifiedAt;
+        }
+
+        public LauncherManifest Manifest { get; }
+
+        [ObservableProperty]
+        private string _name;
+
+        [ObservableProperty]
+        private string _minecraftVersion;
+
+        [ObservableProperty]
+        private string _loader;
+
+        [ObservableProperty]
+        private long _sizeBytes;
+
+        [ObservableProperty]
+        private DateTimeOffset? _lastVerified;
+
+        [ObservableProperty]
+        private bool _isHealthy;
+
+        [ObservableProperty]
+        private int _problemCount;
+
+        public string SizeFormatted => SizeBytes >= 1_000_000_000
+            ? $"{SizeBytes / 1_000_000_000.0:F1} GB"
+            : $"{SizeBytes / 1_000_000.0:F0} MB";
+    }
+
+    public record CatalogItem(string Id, string Name, string Description);
+
+    public record VersionItem(string Id, string Name, string MinecraftVersion, string? LoaderVersion);
+
+    [RelayCommand]
+    private async Task ReloadInstancesAsync()
+    {
+        try
+        {
+            AddLog("Recarregando lista de instâncias...");
+            var manifests = await _core.ListInstancesAsync();
+            var items = manifests.Select(m => new InstanceItem(m)).ToList();
+            Instances.Clear();
+            foreach (var item in items) Instances.Add(item);
+            AddLog($"{Instances.Count} instância(s) carregada(s)");
+        }
+        catch (Exception ex)
+        {
+            AddLog($"Erro ao carregar instâncias: {ex.Message}");
+        }
+    }
+}

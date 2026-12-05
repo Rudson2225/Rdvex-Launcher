@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace RedeNerd.Application.Modpacks;
+namespace Rdvex.Application.Modpacks;
 
 /// <summary>
 /// Source-generated log messages for the mod loader catalogue.

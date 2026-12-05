@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Xunit;
 
-namespace RedeNerd.IntegrationTests;
+namespace Rdvex.IntegrationTests;
 
 /// <summary>
 /// The composition root, exercised against a real host.
@@ -44,7 +44,7 @@ public sealed class HealthEndpointTests(AuthApiFixture fixture) : IAsyncLifetime
             TestContext.Current.CancellationToken);
 
         Assert.NotNull(payload);
-        Assert.Equal("RedeNerd API", payload!.Name);
+        Assert.Equal("Rdvex API", payload!.Name);
     }
 
     [Fact]

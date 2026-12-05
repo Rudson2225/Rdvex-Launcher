@@ -3,10 +3,10 @@ using System.Text;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Modpacks;
+using Rdvex.Application.Modpacks;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Providers;
+namespace Rdvex.UnitTests.Providers;
 
 /// <summary>
 /// Tests for <see cref="ModLoaderCatalogue"/> against an in-process loopback

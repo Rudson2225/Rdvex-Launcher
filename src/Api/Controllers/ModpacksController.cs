@@ -1,11 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
-using RedeNerd.Application.Modpacks.Search;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Launcher.Core.Domain.Manifest;
-using RedeNerd.Launcher.Core.Application.Manifests;
+using Rdvex.Application.Modpacks.Search;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Launcher.Core.Domain.Manifest;
+using Rdvex.Launcher.Core.Application.Manifests;
 
-namespace RedeNerd.Api.Controllers;
+namespace Rdvex.Api.Controllers;
 
 /// <summary>
 /// Public catalogue surface for modpack discovery.

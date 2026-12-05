@@ -1,8 +1,8 @@
 using Serilog.Core;
 using Serilog.Events;
-using RedeNerd.Infrastructure.Security;
+using Rdvex.Infrastructure.Security;
 
-namespace RedeNerd.Infrastructure.Logging;
+namespace Rdvex.Infrastructure.Logging;
 
 /// <summary>
 /// Removes secrets from every log event, by property name, on the way out.

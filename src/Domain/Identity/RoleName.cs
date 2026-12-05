@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Identity;
+namespace Rdvex.Domain.Identity;
 
 public enum RoleName
 {

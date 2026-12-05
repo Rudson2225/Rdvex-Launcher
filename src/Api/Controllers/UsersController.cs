@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using RedeNerd.Api.Contracts;
-using RedeNerd.Api.Infrastructure;
-using RedeNerd.Application.Users;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Infrastructure.Authorization;
-using ApiUserResponse = RedeNerd.Api.Contracts.UserResponse;
+using Rdvex.Api.Contracts;
+using Rdvex.Api.Infrastructure;
+using Rdvex.Application.Users;
+using Rdvex.Domain.Identity;
+using Rdvex.Infrastructure.Authorization;
+using ApiUserResponse = Rdvex.Api.Contracts.UserResponse;
 
-namespace RedeNerd.Api.Controllers;
+namespace Rdvex.Api.Controllers;
 
 /// <summary>
 /// Accounts, as the launcher and the admin panel see them.
@@ -105,7 +105,7 @@ public sealed class UsersController(IUserAdminService users) : ControllerBase
     private static ProblemDetails Problem(string? detail, string type) => new()
     {
         Detail = detail,
-        Type = $"https://redenerd.example/problemas/{type}",
+        Type = $"https://rdvex.example/problemas/{type}",
         Title = type,
     };
 }

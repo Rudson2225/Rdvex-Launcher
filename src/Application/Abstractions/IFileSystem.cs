@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace RedeNerd.Application.Abstractions;
+namespace Rdvex.Application.Abstractions;
 
 /// <summary>
 /// The file system, as the engines need it.

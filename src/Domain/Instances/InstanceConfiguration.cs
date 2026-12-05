@@ -1,4 +1,4 @@
-namespace RedeNerd.Domain.Instances;
+namespace Rdvex.Domain.Instances;
 
 /// <summary>
 /// Per-instance configuration for memory and Java runtime. Each instance can

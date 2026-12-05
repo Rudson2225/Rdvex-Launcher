@@ -12,11 +12,11 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-data_dir="${REDENERD_PGDATA:-$root/.pgdata}"
-port="${REDENERD_PGPORT:-5433}"
-pg_root="${REDENERD_PG_ROOT:-$root/.toolchain/pg}"
-dev_db="${REDENERD_PGDATABASE:-redenerd_dev}"
-test_db="${REDENERD_PGTESTDATABASE:-redenerd_test}"
+data_dir="${RDVEX_PGDATA:-$root/.pgdata}"
+port="${RDVEX_PGPORT:-5433}"
+pg_root="${RDVEX_PG_ROOT:-$root/.toolchain/pg}"
+dev_db="${RDVEX_PGDATABASE:-rdvex_dev}"
+test_db="${RDVEX_PGTESTDATABASE:-rdvex_test}"
 
 log() { printf '==> %s\n' "$*"; }
 
@@ -55,7 +55,7 @@ cmd_start() {
 
   log "subindo na porta $port"
   # Aspas simples em -k: o pg_ctl tokeniza a string de -o e o caminho do
-  # repositório pode conter espaços (ex.: "Rede Nerd"). Sem aspas, o caminho é
+  # repositório pode conter espaços (ex.: "Rdvex"). Sem aspas, o caminho é
   # partido ao meio e o servidor nem sobe.
   "$(pg_bin pg_ctl)" -D "$data_dir" -l "$data_dir/server.log" \
     -o "-p $port -h 127.0.0.1 -k '$data_dir'" start >/dev/null

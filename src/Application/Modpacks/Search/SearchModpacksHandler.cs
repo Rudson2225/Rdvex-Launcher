@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-using RedeNerd.Application.Providers;
+using Rdvex.Application.Providers;
 
-namespace RedeNerd.Application.Modpacks.Search;
+namespace Rdvex.Application.Modpacks.Search;
 
 /// <summary>Source-generated log messages for the unified search.</summary>
 internal static partial class Log

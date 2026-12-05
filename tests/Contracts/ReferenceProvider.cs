@@ -1,6 +1,6 @@
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.ProviderContractTests;
+namespace Rdvex.ProviderContractTests;
 
 /// <summary>
 /// A provider that is correct by construction, used as the subject of
@@ -228,7 +228,7 @@ internal sealed class ReferenceProvider : IModpackProvider
         Name = name,
         Slug = externalId,
         Description = $"{name} — pacote de exemplo usado pelos testes de contrato.",
-        Authors = [new ModpackAuthor { Name = "Rede Nerd", Url = "https://redenerd.example.invalid" }],
+        Authors = [new ModpackAuthor { Name = "Rdvex", Url = "https://rdvex.example.invalid" }],
         IconUrl = $"https://cdn.example.invalid/{externalId}/icon.png",
         License = Proprietary,
         MinecraftVersions = ["1.21.1", "1.20.1"],

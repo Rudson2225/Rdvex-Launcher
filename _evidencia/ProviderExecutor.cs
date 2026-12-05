@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Net;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Abstractions;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Application.Abstractions;
+using Rdvex.Domain.Modpacks;
 
-namespace RedeNerd.Application.Providers;
+namespace Rdvex.Application.Providers;
 
 /// <summary>
 /// Applies timeout, jittered exponential backoff and a circuit breaker around every

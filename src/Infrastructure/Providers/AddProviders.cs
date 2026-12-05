@@ -1,17 +1,17 @@
 using Microsoft.Extensions.Configuration;
-using RedeNerd.Application.Abstractions;
+using Rdvex.Application.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using RedeNerd.Application.Providers;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Infrastructure.Providers.CurseForge;
-using RedeNerd.Infrastructure.Providers.Http;
-using RedeNerd.Infrastructure.Providers.Network;
-using RedeNerd.Infrastructure.Providers.RateLimiting;
+using Rdvex.Application.Providers;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Infrastructure.Providers.CurseForge;
+using Rdvex.Infrastructure.Providers.Http;
+using Rdvex.Infrastructure.Providers.Network;
+using Rdvex.Infrastructure.Providers.RateLimiting;
 
-namespace RedeNerd.Infrastructure.Providers;
+namespace Rdvex.Infrastructure.Providers;
 
 public static class AddProviders
 {

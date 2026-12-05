@@ -4,11 +4,11 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using RedeNerd.Domain.Instances;
-using RedeNerd.Domain.Modpacks;
-using RedeNerd.Application.Instances;
+using Rdvex.Domain.Instances;
+using Rdvex.Domain.Modpacks;
+using Rdvex.Application.Instances;
 
-namespace RedeNerd.Application.Modpacks;
+namespace Rdvex.Application.Modpacks;
 
 /// <summary>
 /// Motor de avaliacao de compatibilidade.

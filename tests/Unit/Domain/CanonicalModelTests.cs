@@ -1,9 +1,9 @@
 using System.Reflection;
 using FluentAssertions;
-using RedeNerd.Domain.Modpacks;
+using Rdvex.Domain.Modpacks;
 using Xunit;
 
-namespace RedeNerd.UnitTests.Domain;
+namespace Rdvex.UnitTests.Domain;
 
 /// <summary>
 /// Guards the promise in ARCHITECTURE.md §10 that the canonical model never leaks a

@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
-using RedeNerd.Domain.Community;
+using Rdvex.Domain.Community;
 
-namespace RedeNerd.Infrastructure.Security;
+namespace Rdvex.Infrastructure.Security;
 
 public enum LinkRejectionReason
 {

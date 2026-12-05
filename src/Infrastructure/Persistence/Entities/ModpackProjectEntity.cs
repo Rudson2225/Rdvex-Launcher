@@ -1,9 +1,9 @@
-using RedeNerd.Domain.Community;
-using RedeNerd.Domain.Identity;
-using RedeNerd.Domain.News;
-using RedeNerd.Domain.Servers;
+using Rdvex.Domain.Community;
+using Rdvex.Domain.Identity;
+using Rdvex.Domain.News;
+using Rdvex.Domain.Servers;
 
-namespace RedeNerd.Infrastructure.Persistence.Entities;
+namespace Rdvex.Infrastructure.Persistence.Entities;
 
 /// <summary>
 /// Persistence shape of a modpack project.
