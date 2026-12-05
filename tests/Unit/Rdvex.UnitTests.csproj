@@ -32,4 +32,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Fixture do manifest do pack, lida a partir de AppContext.BaseDirectory. -->
+    <None Update="Manifests/fixtures/**/*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>
