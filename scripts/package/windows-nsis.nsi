@@ -7,15 +7,24 @@ Unicode true
 !ifndef VERSION
   !define VERSION "0.1.0"
 !endif
+
+; O NSIS resolve caminhos relativos a partir do diretorio deste script, nao do
+; diretorio de onde o makensis foi chamado (nem sempre a raiz do repo). Por isso
+; os defaults sobem dois niveis daqui (scripts\package\..\..) e o CI passa
+; PUBLISH_DIR/OUTPUT_DIR absolutos via /D.
 !ifndef PUBLISH_DIR
-  !define PUBLISH_DIR "${__FILEDIR__}\..\..\artifacts\win-x64"
+  !define PUBLISH_DIR "..\..\artifacts\win-x64"
 !endif
 !ifndef OUTPUT_DIR
-  !define OUTPUT_DIR "${__FILEDIR__}\..\..\artifacts"
+  !define OUTPUT_DIR "..\..\artifacts"
 !endif
-
-; Caminhos relativos passam a valer a partir da raiz do repositório.
-!cd "${__FILEDIR__}\..\.."
+!ifndef ICON_PATH
+  !define ICON_PATH "..\..\apps\launcher\Rdvex.Launcher.Desktop\Assets\icon.ico"
+!endif
+!if /FileExists "${ICON_PATH}"
+!else
+  !error "nao encontrado: ${ICON_PATH}"
+!endif
 
 Name "Rdvex Launcher"
 OutFile "${OUTPUT_DIR}\Rdvex-Launcher-${VERSION}-win-x64-Setup.exe"
@@ -25,8 +34,8 @@ RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
 !define MUI_ABORTWARNING
-!define MUI_ICON "apps\launcher\Rdvex.Launcher.Desktop\Assets\icon.ico"
-!define MUI_UNICON "apps\launcher\Rdvex.Launcher.Desktop\Assets\icon.ico"
+!define MUI_ICON "${ICON_PATH}"
+!define MUI_UNICON "${ICON_PATH}"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -45,7 +54,7 @@ SetCompressor /SOLID lzma
 !if /FileExists "${PUBLISH_DIR}\appsettings.json"
   !define APPSETTINGS "${PUBLISH_DIR}\appsettings.json"
 !else
-  !define APPSETTINGS "${__FILEDIR__}\..\..\apps\launcher\Rdvex.Launcher.Desktop\appsettings.json"
+  !define APPSETTINGS "..\..\apps\launcher\Rdvex.Launcher.Desktop\appsettings.json"
 !endif
 !if /FileExists "${APPSETTINGS}"
 !else
