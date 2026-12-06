@@ -415,15 +415,20 @@ public partial class InstanceItem : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HealthText))]
+    [NotifyPropertyChangedFor(nameof(IsUnhealthy))]
     private DateTimeOffset? _lastVerified;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HealthText))]
+    [NotifyPropertyChangedFor(nameof(IsUnhealthy))]
     private bool _isHealthy;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HealthText))]
     private int _problemCount;
+
+    /// <summary>Erro já verificado, inclusive com ProblemCount zerado (ex.: manifest ilegível).</summary>
+    public bool IsUnhealthy => !IsHealthy && LastVerified is not null;
 
     public string SizeFormatted => SizeBytes >= 1_000_000_000
         ? $"{SizeBytes / 1_000_000_000.0:F1} GB"
