@@ -110,6 +110,10 @@ public partial class MainWindowViewModel
     [ObservableProperty]
     private JavaRuntimeItemViewModel? _selectedJavaRuntime;
 
+    /// <summary>Feedback local da aba Configurações (o StatusMessage global só aparece em Instâncias).</summary>
+    [ObservableProperty]
+    private string _settingsStatus = "Nenhuma alteração pendente.";
+
     partial void OnSelectedJavaRuntimeChanged(JavaRuntimeItemViewModel? value) => ApplyJavaSelection();
 
     /// <summary>Carrega preferencias e liga inicializacao dos labels; chamado pelo construtor.</summary>
@@ -172,9 +176,18 @@ public partial class MainWindowViewModel
             };
             _settingsStore.Save(_settings);
             StatusMessage = "Diretório salvo. Reinicie o launcher para aplicar.";
+
+            var savedDirectory = overridePath.Length == 0
+                ? (_defaultDataDirectory.Length > 0 ? _defaultDataDirectory : normalized)
+                : overridePath;
+            SettingsStatus =
+                $"Diretório salvo: {savedDirectory}. Reinicie o launcher para aplicar; " +
+                $"as instâncias existentes continuam em {_paths.RootDirectory}.";
+            OnPropertyChanged(nameof(DataDirectory));
         }
         catch (Exception ex)
         {
+            SettingsStatus = $"Não foi possível salvar o diretório: {ex.Message}";
             ReportUiError($"Não foi possível salvar o diretório: {ex.Message}");
         }
     }

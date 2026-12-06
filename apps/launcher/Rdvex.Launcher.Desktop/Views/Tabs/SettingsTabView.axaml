@@ -87,7 +87,10 @@
 
                     <TextBlock Classes="muted"
                                FontSize="12"
-                               Text="Alterações exigem reiniciar o launcher."
+                               Text="Requer reiniciar o launcher para aplicar. As instâncias existentes NÃO são movidas: continuam no diretório antigo."
+                               TextWrapping="Wrap" />
+                    <TextBlock FontSize="12"
+                               Text="{Binding SettingsStatus}"
                                TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
