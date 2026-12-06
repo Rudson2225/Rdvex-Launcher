@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Rdvex.Launcher.Core.Application.Instances;
 using Rdvex.Launcher.Core.Domain.Errors;
+using Rdvex.Launcher.Core.Domain.Events;
 using Rdvex.Launcher.Core.Tests.Support;
 
 namespace Rdvex.Launcher.Core.Tests.Instances;
@@ -141,5 +142,45 @@ public sealed class InstanceInstallerTests : IDisposable
 
         _workspace.Downloads.RequestedUrls.Should().BeEmpty();
         Directory.Exists(_workspace.Paths.GetInstanceDirectory("meu-pack")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Cancelamento_no_meio_do_download_propaga_e_limpa_o_staging_sem_evento_de_erro()
+    {
+        const string firstUrl = "https://cdn.test/mods/a.jar";
+        const string secondUrl = "https://cdn.test/mods/b.jar";
+        _workspace.Serve(firstUrl, "a");
+        _workspace.Serve(secondUrl, "b");
+
+        var manifest = TestData.Manifest(
+            "meu-pack",
+            TestData.RemoteFile(".minecraft/mods/a.jar", "a", firstUrl),
+            TestData.RemoteFile(".minecraft/mods/b.jar", "b", secondUrl));
+
+        using var cts = new CancellationTokenSource();
+        var errors = new List<LauncherErrorEvent>();
+        using var subscription = _workspace.Events.Subscribe(notification =>
+        {
+            if (notification is LauncherErrorEvent error)
+            {
+                errors.Add(error);
+            }
+
+            if (notification is InstallProgressEvent { Stage: OperationStage.Downloading, FilesCompleted: 1 })
+            {
+                cts.Cancel();
+            }
+        });
+
+        var act = () => _workspace.Installer.InstallAsync(
+            new InstallRequest { Manifest = manifest },
+            cancellationToken: cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
+        errors.Should().BeEmpty();
+        Directory.Exists(_workspace.Paths.GetInstanceDirectory("meu-pack")).Should().BeFalse();
+        Directory
+            .Exists(Path.Combine(_workspace.Paths.InstancesDirectory, ".staging", "meu-pack"))
+            .Should().BeFalse();
     }
 }
