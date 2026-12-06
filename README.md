@@ -16,13 +16,41 @@ Cross-platform Minecraft modpack launcher.
 - CLI headless — `rdvex --check-java`, `rdvex --install`, `rdvex --launch`
 - Code signing scripts (GPG, signtool, codesign)
 
+## Interface
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshot-instances.png" width="100%" alt="Aba Instâncias">
+      <br><sub>Instâncias</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshot-downloads.png" width="100%" alt="Aba Downloads">
+      <br><sub>Downloads</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshot-java.png" width="100%" alt="Aba Java">
+      <br><sub>Java</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshot-settings.png" width="100%" alt="Aba Configurações">
+      <br><sub>Configurações</sub>
+    </td>
+  </tr>
+</table>
+
+Tema dark fixo, com destaque roxo nas ações e verde para jogar.
+
 ## Architecture
 
-- .NET 8, Avalonia UI
+- .NET 10, Avalonia UI
 - DI + adapters por plataforma (Linux/Windows/macOS)
-- 616 tests, CI verde (3 SOs + VM test)
+- 630 tests, CI verde (3 SOs + VM test)
 
 ## Run
 
 ```bash
-dotnet run --project apps/launcher/Rdvex.Launcher.Desktop   
+dotnet run --project apps/launcher/Rdvex.Launcher.Desktop
+```
