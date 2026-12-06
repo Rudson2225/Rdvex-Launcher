@@ -33,6 +33,20 @@ public abstract class ProcessManagerBase : IProcessManager
     /// </summary>
     protected virtual string? ResolveSessionWrapper() => null;
 
+    /// <summary>
+    /// Última chance de reescrever os argumentos antes do <see cref="Process.Start"/>
+    /// (o Windows troca um classpath grande por um argument file). A base não
+    /// reescreve nada; <paramref name="cleanupFile"/> é o arquivo temporário que o
+    /// handle apaga quando o filho terminar.
+    /// </summary>
+    protected virtual IReadOnlyList<string> PrepareArguments(
+        IReadOnlyList<string> arguments,
+        out string? cleanupFile)
+    {
+        cleanupFile = null;
+        return arguments;
+    }
+
     public async Task<IProcessHandle> StartAsync(ProcessStartRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(request.ExecutablePath) ||
@@ -59,37 +73,49 @@ public abstract class ProcessManagerBase : IProcessManager
         }
 
         arguments.AddRange(request.Arguments);
+        var preparedArguments = PrepareArguments(arguments, out var argumentsFile);
 
-        var psi = new ProcessStartInfo
+        Process? process;
+        try
         {
-            FileName = executablePath,
-            WorkingDirectory = request.WorkingDirectory,
-            RedirectStandardOutput = request.RedirectStandardOutput,
-            RedirectStandardError = request.RedirectStandardError,
-            RedirectStandardInput = false,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
+            var psi = new ProcessStartInfo
+            {
+                FileName = executablePath,
+                WorkingDirectory = request.WorkingDirectory,
+                RedirectStandardOutput = request.RedirectStandardOutput,
+                RedirectStandardError = request.RedirectStandardError,
+                RedirectStandardInput = false,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
 
-        // ArgumentList cita cada argumento; juntar em uma string re-quebra
-        // caminhos com espaço (inclusive o do executável quando há setsid).
-        foreach (var argument in arguments)
+            // ArgumentList cita cada argumento; juntar em uma string re-quebra
+            // caminhos com espaço (inclusive o do executável quando há setsid).
+            foreach (var argument in preparedArguments)
+            {
+                psi.ArgumentList.Add(argument);
+            }
+
+            foreach (var env in request.EnvironmentVariables)
+            {
+                psi.EnvironmentVariables[env.Key] = env.Value;
+            }
+
+            process = Process.Start(psi);
+        }
+        catch
         {
-            psi.ArgumentList.Add(argument);
+            ArgFileWriter.Cleanup(argumentsFile);
+            throw;
         }
 
-        foreach (var env in request.EnvironmentVariables)
-        {
-            psi.EnvironmentVariables[env.Key] = env.Value;
-        }
-
-        var process = Process.Start(psi);
         if (process == null)
         {
+            ArgFileWriter.Cleanup(argumentsFile);
             throw new LauncherException(
                 LauncherErrorCode.ProcessError,
                 "Falha ao iniciar processo Java.",
-                new Dictionary<string, string> { ["command"] = $"{psi.FileName} {string.Join(" ", arguments)}" });
+                new Dictionary<string, string> { ["command"] = $"{executablePath} {string.Join(" ", preparedArguments)}" });
         }
 
         var stdoutChannel = Channel.CreateUnbounded<string>();
@@ -145,7 +171,7 @@ public abstract class ProcessManagerBase : IProcessManager
             stderrChannel.Writer.Complete();
         }
 
-        var handle = new ManagedProcessHandle(process, stdoutChannel, stderrChannel, stdoutPump, stderrPump);
+        var handle = new ManagedProcessHandle(process, stdoutChannel, stderrChannel, stdoutPump, stderrPump, argumentsFile);
         return await Task.FromResult<IProcessHandle>(handle);
     }
 
@@ -183,7 +209,8 @@ public abstract class ProcessManagerBase : IProcessManager
                 stdoutChannel.Reader,
                 stderrChannel.Reader,
                 Task.CompletedTask,
-                Task.CompletedTask);
+                Task.CompletedTask,
+                argumentsFile: null);
 
             return Task.FromResult<IProcessHandle?>(handle);
         }
@@ -206,19 +233,43 @@ public abstract class ProcessManagerBase : IProcessManager
         private readonly ChannelReader<string> _stderr;
         private readonly Task _stdoutPump;
         private readonly Task _stderrPump;
+        private readonly string? _argumentsFile;
 
         public ManagedProcessHandle(
             Process process,
             ChannelReader<string> stdout,
             ChannelReader<string> stderr,
             Task stdoutPump,
-            Task stderrPump)
+            Task stderrPump,
+            string? argumentsFile)
         {
             _process = process;
             _stdout = stdout;
             _stderr = stderr;
             _stdoutPump = stdoutPump;
             _stderrPump = stderrPump;
+            _argumentsFile = argumentsFile;
+
+            if (argumentsFile is not null)
+            {
+                // O Java lê o argfile no boot, mas apagar antes de o processo sair
+                // pode correr com a leitura. A limpeza espera a saída real.
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await process.WaitForExitAsync().ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Handle descartado/kill sem espera: a limpeza vale mesmo assim.
+                    }
+                    finally
+                    {
+                        ArgFileWriter.Cleanup(argumentsFile);
+                    }
+                }, CancellationToken.None);
+            }
         }
 
         public long ProcessId => _process.Id;
@@ -326,6 +377,7 @@ public abstract class ProcessManagerBase : IProcessManager
             }
 
             await _process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            ArgFileWriter.Cleanup(_argumentsFile);
         }
 
         public void Dispose()
@@ -354,6 +406,7 @@ public abstract class ProcessManagerBase : IProcessManager
             }
 
             _process.Dispose();
+            ArgFileWriter.Cleanup(_argumentsFile);
         }
 
         private bool SafeHasExited()
