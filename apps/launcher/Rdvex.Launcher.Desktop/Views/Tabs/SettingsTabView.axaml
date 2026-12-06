@@ -1,10 +1,157 @@
 <UserControl
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.SettingsTabView">
+    xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.SettingsTabView"
+    x:DataType="vm:MainWindowViewModel">
 
-    <StackPanel Margin="24,20" Spacing="6">
-        <TextBlock Classes="section-title" Text="Configurações" />
-        <TextBlock Classes="muted" Text="Em construção" />
-    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="section-title" Text="Configurações" />
+                <TextBlock Classes="muted"
+                           Text="Memória, diretório de dados, logs e informações do launcher."
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Memória RAM -->
+            <Border Classes="card">
+                <StackPanel Spacing="12">
+                    <TextBlock Classes="card-title" Text="Memória RAM" />
+                    <TextBlock Classes="muted"
+                               Text="Faixa de memória alocada para o Minecraft: o mínimo é o -Xms e o máximo o -Xmx."
+                               TextWrapping="Wrap" />
+
+                    <Grid ColumnDefinitions="Auto,*,Auto"
+                          RowDefinitions="Auto,Auto"
+                          ColumnSpacing="12"
+                          RowSpacing="8">
+                        <TextBlock Text="Mínimo" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1"
+                                Minimum="1"
+                                Maximum="16"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                Value="{Binding MinRamGb, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="2"
+                                   Classes="muted"
+                                   Text="{Binding MinRamLabel}"
+                                   MinWidth="72"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="1" Text="Máximo" VerticalAlignment="Center" />
+                        <Slider Grid.Row="1"
+                                Grid.Column="1"
+                                Minimum="1"
+                                Maximum="16"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                Value="{Binding MaxRamGb, Mode=TwoWay}" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="2"
+                                   Classes="muted"
+                                   Text="{Binding MaxRamLabel}"
+                                   MinWidth="72"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Border Background="{DynamicResource RdvexSurfaceHoverBrush}"
+                            CornerRadius="8"
+                            Padding="12,8">
+                        <TextBlock Text="{Binding RamLabel, StringFormat='Memória alocada: {0}'}"
+                                   FontWeight="SemiBold" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Diretório de dados -->
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="card-title" Text="Diretório de dados" />
+                    <TextBlock Classes="muted"
+                               Text="Onde instâncias, bibliotecas e arquivos do jogo são armazenados."
+                               TextWrapping="Wrap" />
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Text="{Binding DataDirectory, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 TextWrapping="NoWrap" />
+                        <Button Grid.Column="1"
+                                Classes="secondary"
+                                Content="Alterar"
+                                Click="OnChangeDataDirectoryClick" />
+                    </Grid>
+
+                    <TextBlock Classes="muted"
+                               FontSize="12"
+                               Text="Alterações exigem reiniciar o launcher."
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Logs -->
+            <Border Classes="card">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="card-title" Text="Logs" />
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Text="{Binding LogsDirectory, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 TextWrapping="NoWrap" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <Button Classes="secondary"
+                                    Content="Abrir pasta"
+                                    Command="{Binding OpenLogsFolderCommand}" />
+                            <Button Classes="secondary"
+                                    Content="Abrir log atual"
+                                    Command="{Binding OpenLogCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Expander Header="Registros recentes"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch">
+                        <Border Background="{DynamicResource RdvexSurfaceHoverBrush}"
+                                CornerRadius="8"
+                                Padding="10"
+                                Margin="0,6,0,0">
+                            <ScrollViewer MaxHeight="220"
+                                          VerticalScrollBarVisibility="Auto"
+                                          HorizontalScrollBarVisibility="Disabled">
+                                <ItemsControl ItemsSource="{Binding LogMessages}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock Classes="log-line"
+                                                       Text="{Binding}"
+                                                       TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                    </Expander>
+                </StackPanel>
+            </Border>
+
+            <!-- Sobre -->
+            <Border Classes="card">
+                <StackPanel Spacing="6">
+                    <TextBlock Classes="card-title" Text="Sobre" />
+                    <TextBlock Text="Rdvex Launcher" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" Text="{Binding AppVersionText}" />
+                    <Button Classes="link"
+                            Content="GitHub"
+                            HorizontalAlignment="Left"
+                            Command="{Binding OpenGitHubCommand}" />
+                    <TextBlock Classes="muted"
+                               FontSize="12"
+                               Text="{Binding GitHubUrl}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

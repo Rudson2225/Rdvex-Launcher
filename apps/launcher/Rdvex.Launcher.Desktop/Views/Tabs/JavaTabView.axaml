@@ -1,10 +1,112 @@
 <UserControl
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.JavaTabView">
+    xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.JavaTabView"
+    x:DataType="vm:MainWindowViewModel">
 
-    <StackPanel Margin="24,20" Spacing="6">
-        <TextBlock Classes="section-title" Text="Java" />
-        <TextBlock Classes="muted" Text="Em construção" />
-    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="section-title" Text="Java" />
+                <TextBlock Classes="muted"
+                           Text="Runtime usado para iniciar o Minecraft. O launcher detecta instalações automaticamente."
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Java detectado -->
+            <Border Classes="card" IsVisible="{Binding HasJava}">
+                <StackPanel Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="card-title" Text="Java detectado" />
+                        <Border Grid.Column="1"
+                                Classes="status-stopped"
+                                IsVisible="{Binding SelectedJavaRuntime.IsManual}"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="Manual" />
+                        </Border>
+                    </Grid>
+
+                    <ComboBox ItemsSource="{Binding JavaRuntimes}"
+                              SelectedItem="{Binding SelectedJavaRuntime, Mode=TwoWay}"
+                              IsVisible="{Binding HasMultipleJavaRuntimes}"
+                              HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:JavaRuntimeItemViewModel">
+                                <TextBlock Text="{Binding DisplayText}"
+                                           TextTrimming="CharacterEllipsis"
+                                           ToolTip.Tip="{Binding DisplayText}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <TextBlock Text="{Binding SelectedJavaRuntime.DisplayText}"
+                               IsVisible="{Binding !HasMultipleJavaRuntimes}"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding SelectedJavaRuntime.DisplayText}" />
+
+                    <Grid ColumnDefinitions="Auto,*"
+                          RowDefinitions="Auto,Auto,Auto"
+                          ColumnSpacing="16"
+                          RowSpacing="8">
+                        <TextBlock Classes="muted" Text="Versão" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding SelectedJavaRuntime.VersionText}"
+                                   TextWrapping="Wrap" />
+
+                        <TextBlock Grid.Row="1" Classes="muted" Text="Vendor" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="1"
+                                   Text="{Binding SelectedJavaRuntime.VendorDisplay}"
+                                   TextWrapping="Wrap" />
+
+                        <TextBlock Grid.Row="2"
+                                   Classes="muted"
+                                   Text="Caminho"
+                                   VerticalAlignment="Center" />
+                        <TextBox Grid.Row="2"
+                                 Grid.Column="1"
+                                 Text="{Binding SelectedJavaRuntime.ExecutablePath, Mode=OneWay}"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 FontSize="12" />
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="secondary"
+                                Content="Selecionar manualmente"
+                                Click="OnSelectJavaClick" />
+                        <Button Classes="primary"
+                                Content="Baixar Java 21"
+                                Command="{Binding OpenJavaDownloadCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Nenhum Java encontrado -->
+            <Border Classes="card" IsVisible="{Binding !HasJava}">
+                <StackPanel Spacing="10" MaxWidth="460" HorizontalAlignment="Left">
+                    <TextBlock Text="☕" FontSize="36" />
+                    <TextBlock Classes="card-title" Text="Java não encontrado" />
+                    <TextBlock Classes="muted"
+                               Text="{Binding JavaStatusText}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Classes="muted"
+                               FontSize="12"
+                               Text="Instale o Java 21 (Temurin) ou aponte para um executável já existente."
+                               TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primary"
+                                Content="Baixar Java 21"
+                                Command="{Binding OpenJavaDownloadCommand}" />
+                        <Button Classes="secondary"
+                                Content="Selecionar manualmente"
+                                Click="OnSelectJavaClick" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

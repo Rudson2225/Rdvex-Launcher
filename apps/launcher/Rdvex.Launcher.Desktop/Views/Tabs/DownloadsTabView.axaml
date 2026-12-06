@@ -1,10 +1,154 @@
 <UserControl
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.DownloadsTabView">
+    xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.DownloadsTabView"
+    x:DataType="vm:MainWindowViewModel">
 
-    <StackPanel Margin="24,20" Spacing="6">
-        <TextBlock Classes="section-title" Text="Downloads" />
-        <TextBlock Classes="muted" Text="Em construção" />
-    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,20" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Classes="section-title" Text="Downloads" />
+                <TextBlock Classes="muted"
+                           Text="Instalações em andamento e o histórico desta sessão."
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Em andamento -->
+            <StackPanel Spacing="8">
+                <TextBlock Classes="card-title" Text="Em andamento" />
+
+                <ItemsControl ItemsSource="{Binding ActiveDownloads}"
+                              IsVisible="{Binding HasActiveDownloads}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:DownloadItemViewModel">
+                            <Border Classes="card" Margin="0,0,0,10">
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="card-title"
+                                                       Text="{Binding Name}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding Name}" />
+                                            <TextBlock Classes="muted"
+                                                       FontSize="12"
+                                                       Text="{Binding Detail}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding Detail}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1"
+                                                Classes="status-running"
+                                                IsVisible="{Binding IsActive}"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding StatusText}" />
+                                        </Border>
+                                    </Grid>
+
+                                    <ProgressBar Value="{Binding ProgressPercent}"
+                                                 Maximum="100"
+                                                 Height="6" />
+
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Classes="muted"
+                                                       FontSize="12"
+                                                       Text="{Binding ProgressText}" />
+                                            <TextBlock Classes="muted" FontSize="12" Text="·" />
+                                            <TextBlock Classes="muted"
+                                                       FontSize="12"
+                                                       Text="{Binding SpeedText}" />
+                                            <TextBlock Classes="muted" FontSize="12" Text="·" />
+                                            <TextBlock Classes="muted"
+                                                       FontSize="12"
+                                                       Text="{Binding EtaText}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1"
+                                                Classes="stop"
+                                                Content="Cancelar"
+                                                Command="{Binding CancelCommand}"
+                                                IsVisible="{Binding IsActive}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Classes="card" IsVisible="{Binding !HasActiveDownloads}">
+                    <StackPanel Spacing="6"
+                                HorizontalAlignment="Center"
+                                MaxWidth="380"
+                                Margin="0,12">
+                        <TextBlock Text="⬇️"
+                                   FontSize="36"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Text="Nenhum download ativo."
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Classes="muted"
+                                   Text="Instalações aparecem aqui enquanto os arquivos são baixados."
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Concluídos -->
+            <StackPanel Spacing="8">
+                <TextBlock Classes="card-title" Text="Concluídos" />
+
+                <Border Classes="card"
+                        Padding="0"
+                        ClipToBounds="True"
+                        IsVisible="{Binding HasCompletedDownloads}">
+                    <ItemsControl ItemsSource="{Binding CompletedDownloads}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DownloadRecordViewModel">
+                                <Border Padding="14,10"
+                                        BorderBrush="{DynamicResource RdvexBorderBrush}"
+                                        BorderThickness="0,0,0,1">
+                                    <Grid ColumnDefinitions="*,Auto"
+                                          RowDefinitions="Auto,Auto"
+                                          ColumnSpacing="12"
+                                          RowSpacing="2">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Name}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Classes="muted"
+                                                   FontSize="12"
+                                                   Text="{Binding CompletedAtText}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Grid.Row="1"
+                                                   Classes="muted"
+                                                   FontSize="12"
+                                                   Text="{Binding Detail}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Detail}" />
+                                        <TextBlock Grid.Row="1"
+                                                   Grid.Column="1"
+                                                   Classes="muted"
+                                                   FontSize="12"
+                                                   Text="{Binding StatusText}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+
+                <Border Classes="card" IsVisible="{Binding !HasCompletedDownloads}">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Nenhum download concluído nesta sessão."
+                                   FontWeight="SemiBold" />
+                        <TextBlock Classes="muted"
+                                   Text="Instalações concluídas, canceladas ou com falha aparecem aqui."
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>
