@@ -2,7 +2,6 @@ using System;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
 using Rdvex.Launcher.Desktop.ViewModels;
 
 namespace Rdvex.Launcher.Desktop.Views;
@@ -35,48 +34,4 @@ public partial class MainWindow : Window
     }
 
     private void OnExitClick(object? sender, RoutedEventArgs e) => Close();
-
-    private async void OnImportMrpackClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel || viewModel.IsInstalling)
-        {
-            return;
-        }
-
-        IReadOnlyList<IStorageFile> files;
-        try
-        {
-            files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Importar modpack",
-                AllowMultiple = false,
-                FileTypeFilter =
-                [
-                    new FilePickerFileType("Modpacks (.mrpack, .json)")
-                    {
-                        Patterns = ["*.mrpack", "*.json"],
-                    },
-                ],
-            });
-        }
-        catch (Exception ex)
-        {
-            viewModel.ReportUiError($"Não foi possível abrir o seletor de arquivos: {ex.Message}");
-            return;
-        }
-
-        if (files.Count == 0)
-        {
-            return;
-        }
-
-        var path = files[0].TryGetLocalPath();
-        if (string.IsNullOrEmpty(path))
-        {
-            viewModel.ReportUiError("O arquivo selecionado não tem caminho local acessível.");
-            return;
-        }
-
-        await viewModel.ImportMrpackAsync(path);
-    }
 }

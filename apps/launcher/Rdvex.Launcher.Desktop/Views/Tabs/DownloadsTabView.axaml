@@ -1,0 +1,10 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.DownloadsTabView">
+
+    <StackPanel Margin="24,20" Spacing="6">
+        <TextBlock Classes="section-title" Text="Downloads" />
+        <TextBlock Classes="muted" Text="Em construção" />
+    </StackPanel>
+</UserControl>
