@@ -18,6 +18,7 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly LauncherCore _core;
     private readonly ILauncherEventBus _events;
     private readonly IPathProvider _paths;
+    private int _isLoadingDepth;
 
     [ObservableProperty]
     private bool _isLoading = true;
@@ -366,7 +367,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task ReloadInstancesAsync()
     {
-        IsLoading = true;
+        BeginLoading();
         try
         {
             AddLog("Recarregando lista de instâncias...");
@@ -381,6 +382,21 @@ public partial class MainWindowViewModel : ObservableObject
             AddLog($"Erro ao carregar instâncias: {ex.Message}");
         }
         finally
+        {
+            EndLoading();
+        }
+    }
+
+    /// <summary>Contador de escopo: IsLoading só cai quando o último chamador sai.</summary>
+    private void BeginLoading()
+    {
+        _isLoadingDepth++;
+        IsLoading = true;
+    }
+
+    private void EndLoading()
+    {
+        if (_isLoadingDepth > 0 && --_isLoadingDepth == 0)
         {
             IsLoading = false;
         }

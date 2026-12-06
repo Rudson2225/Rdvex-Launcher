@@ -109,7 +109,7 @@ public partial class MainWindowViewModel : IDisposable
         }
 
         _initialized = true;
-        IsLoading = true;
+        BeginLoading();
         ClearError();
         StatusMessage = "Carregando instâncias...";
 
@@ -127,7 +127,7 @@ public partial class MainWindowViewModel : IDisposable
         }
         finally
         {
-            IsLoading = false;
+            EndLoading();
         }
     }
 
