@@ -3,11 +3,13 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
     xmlns:tabs="using:Rdvex.Launcher.Desktop.Views.Tabs"
+    xmlns:views="using:Rdvex.Launcher.Desktop.Views"
     x:Class="Rdvex.Launcher.Desktop.Views.Tabs.InstancesTabView"
     x:DataType="vm:MainWindowViewModel">
 
     <UserControl.Resources>
         <tabs:CountToBoolConverter x:Key="CountToBoolConverter" />
+        <views:GreaterThanZeroConverter x:Key="GreaterThanZeroConverter" />
     </UserControl.Resources>
 
     <Grid ColumnDefinitions="230,*">
@@ -131,7 +133,7 @@
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <Border Classes.status-running="{Binding IsRunning}"
                                                     Classes.status-stopped="{Binding !IsRunning}"
-                                                    Classes.status-error="{Binding !IsHealthy}">
+                                                    Classes.status-error="{Binding ProblemCount, Converter={StaticResource GreaterThanZeroConverter}}">
                                                 <TextBlock Text="{Binding RuntimeStatusText}"
                                                            TextTrimming="CharacterEllipsis" />
                                             </Border>
