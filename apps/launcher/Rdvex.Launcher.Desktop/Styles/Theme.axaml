@@ -16,8 +16,9 @@
         <SolidColorBrush x:Key="RdvexDangerHoverBrush" Color="#F87171" />
         <SolidColorBrush x:Key="RdvexWarningBrush" Color="#F59E0B" />
 
-        <!-- O Avalonia 12 aceita lista de famílias separadas por vírgula (fallback do sistema). -->
-        <FontFamily x:Key="RdvexFontFamily">Inter, Noto Color Emoji, Segoe UI Emoji</FontFamily>
+        <!-- O Avalonia 12 aceita lista de famílias; "fonts:Inter#Inter" aponta
+             para a coleção embutida via WithInterFont (o nome puro cai no SO). -->
+        <FontFamily x:Key="RdvexFontFamily">fonts:Inter#Inter, Noto Color Emoji, Segoe UI Emoji</FontFamily>
 
         <!-- Accent do Fluent: todo derivado do roxo para Slider, ProgressBar e foco. -->
         <Color x:Key="SystemAccentColor">#7C3AED</Color>
