@@ -169,6 +169,7 @@
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.tab-icon">
+        <Setter Property="FontFamily" Value="{DynamicResource RdvexFontFamily}" />
         <Setter Property="FontSize" Value="16" />
     </Style>
 
