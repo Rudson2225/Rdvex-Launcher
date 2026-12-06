@@ -333,24 +333,32 @@ public partial class MainWindowViewModel : IDisposable
         try
         {
             var runtimes = await _core.ListJavaRuntimesAsync(CancellationToken.None);
-            JavaRuntimes.Clear();
-            foreach (var runtime in runtimes)
+            _suppressJavaSelectionPersist = true;
+            try
             {
-                JavaRuntimes.Add(new JavaRuntimeItemViewModel(runtime));
+                JavaRuntimes.Clear();
+                foreach (var runtime in runtimes)
+                {
+                    JavaRuntimes.Add(new JavaRuntimeItemViewModel(runtime));
+                }
+
+                OnPropertyChanged(nameof(HasMultipleJavaRuntimes));
+
+                var selected = FindPreferredJavaRuntime();
+                if (selected is null)
+                {
+                    SelectedJavaRuntime = null;
+                    AddLog("Java: nenhum runtime encontrado.");
+                    return;
+                }
+
+                SelectedJavaRuntime = selected;
+                AddLog($"Java selecionado: {selected.DisplayText}");
             }
-
-            OnPropertyChanged(nameof(HasMultipleJavaRuntimes));
-
-            var selected = FindPreferredJavaRuntime();
-            if (selected is null)
+            finally
             {
-                SelectedJavaRuntime = null;
-                AddLog("Java: nenhum runtime encontrado.");
-                return;
+                _suppressJavaSelectionPersist = false;
             }
-
-            SelectedJavaRuntime = selected;
-            AddLog($"Java selecionado: {selected.DisplayText}");
         }
         catch (Exception ex)
         {

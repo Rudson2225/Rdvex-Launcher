@@ -28,6 +28,7 @@ public partial class MainWindowViewModel
     private LauncherSettings _settings = new();
     private string _defaultDataDirectory = string.Empty;
     private DownloadItemViewModel? _activeDownload;
+    private bool _suppressJavaSelectionPersist;
     private double _minRamGb = 1;
     private double _maxRamGb = 4;
 
@@ -244,6 +245,30 @@ public partial class MainWindowViewModel
         }
 
         OnPropertyChanged(nameof(HasMultipleJavaRuntimes));
+
+        if (!_suppressJavaSelectionPersist && SelectedJavaRuntime is { } chosen)
+        {
+            PersistJavaSelection(chosen);
+        }
+    }
+
+    /// <summary>Grava a escolha do usuário; o load inicial usa a flag para não fixar o "melhor" Java.</summary>
+    private void PersistJavaSelection(JavaRuntimeItemViewModel runtime)
+    {
+        if (PathsEqual(_settings.JavaExecutableOverride, runtime.ExecutablePath))
+        {
+            return;
+        }
+
+        try
+        {
+            _settings = _settings with { JavaExecutableOverride = runtime.ExecutablePath };
+            _settingsStore.Save(_settings);
+        }
+        catch (Exception ex)
+        {
+            ReportUiError($"Não foi possível salvar a seleção de Java: {ex.Message}");
+        }
     }
 
     /// <summary>Override persistido, senao o runtime de maior major (o primeiro em empate).</summary>
@@ -311,9 +336,9 @@ public partial class MainWindowViewModel
                 OnPropertyChanged(nameof(HasMultipleJavaRuntimes));
             }
 
-            SelectedJavaRuntime = item;
             _settings = _settings with { JavaExecutableOverride = fullPath };
             _settingsStore.Save(_settings);
+            SelectedJavaRuntime = item;
             return true;
         }
         catch (Exception ex)
