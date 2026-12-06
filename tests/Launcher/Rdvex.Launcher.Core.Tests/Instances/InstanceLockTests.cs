@@ -172,6 +172,107 @@ public sealed class InstanceLockTests : IDisposable
     }
 
     [Fact]
+    public async Task Launch_concorrente_na_mesma_instancia_inicia_um_unico_processo()
+    {
+        using var service = CreateService();
+        var directory = CreateInstance("alpha");
+        _processes.StartGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var first = service.LaunchAsync(Context("alpha"), TestToken);
+        await _processes.StartEntered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestToken);
+
+        InstanceLaunchResult secondResult;
+        try
+        {
+            secondResult = await service.LaunchAsync(Context("alpha"), TestToken)
+                .WaitAsync(TimeSpan.FromSeconds(5), TestToken);
+        }
+        finally
+        {
+            _processes.StartGate.SetResult();
+        }
+
+        secondResult.Success.Should().BeFalse("a reserva pertence ao lancamento em andamento");
+        _processes.StartCount.Should().Be(1, "o segundo lancamento nao pode iniciar outra JVM");
+
+        var firstResult = await first.WaitAsync(TimeSpan.FromSeconds(5), TestToken);
+        firstResult.Success.Should().BeTrue();
+        _processes.StartCount.Should().Be(1);
+        File.Exists(InstanceLockFile.GetLaunchReservationPath(directory)).Should().BeFalse();
+        File.Exists(InstanceLayout.GetLockPath(directory)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Launch_com_falha_no_start_libera_a_reserva()
+    {
+        using var service = CreateService(new StartOnlyProcessManager());
+        var directory = CreateInstance("alpha");
+
+        var result = await service.LaunchAsync(Context("alpha"), TestToken);
+
+        result.Success.Should().BeFalse();
+        File.Exists(InstanceLockFile.GetLaunchReservationPath(directory))
+            .Should().BeFalse("falha no Process.Start nao pode deixar a instancia travada");
+        File.Exists(InstanceLayout.GetLockPath(directory)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Launch_com_reserva_viva_de_outro_launcher_nao_inicia_processo()
+    {
+        using var service = CreateService();
+        var directory = CreateInstance("alpha");
+        var reservationPath = InstanceLockFile.GetLaunchReservationPath(directory);
+        await File.WriteAllTextAsync(reservationPath, "reserva de outro launcher", TestToken);
+
+        var result = await service.LaunchAsync(Context("alpha"), TestToken);
+
+        result.Success.Should().BeFalse();
+        _processes.StartCount.Should().Be(0);
+        File.Exists(reservationPath).Should().BeTrue("reserva viva nao pertence a este lancamento");
+    }
+
+    [Fact]
+    public async Task Launch_descarta_reserva_expirada_e_inicia()
+    {
+        using var service = CreateService();
+        var directory = CreateInstance("alpha");
+        var reservationPath = InstanceLockFile.GetLaunchReservationPath(directory);
+        await File.WriteAllTextAsync(reservationPath, "reserva de um launcher que caiu", TestToken);
+        File.SetLastWriteTimeUtc(
+            reservationPath,
+            DateTime.UtcNow - InstanceLockFile.LaunchReservationLifetime - TimeSpan.FromMinutes(1));
+
+        var result = await service.LaunchAsync(Context("alpha"), TestToken);
+
+        result.Success.Should().BeTrue("reserva expirada e descartada, nao bloqueia para sempre");
+        _processes.StartCount.Should().Be(1);
+        File.Exists(reservationPath).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Reconcile_pid_vivo_com_nome_divergente_nao_adota_e_Stop_nao_mata()
+    {
+        using var service = CreateService();
+        var directory = CreateInstance("alpha");
+        var startedAt = DateTimeOffset.UtcNow.AddMinutes(-2);
+
+        _processes.AddAlive(7100, "outro-processo", startedAt);
+        await WriteLockAsync(directory, 7100, startedAt);
+
+        var report = await service.ReconcileOrphanedInstancesAsync(TestToken);
+
+        report.Should().ContainSingle();
+        report[0].State.Should().Be(InstanceReconciliationState.Recycled);
+        report[0].ProcessId.Should().Be(7100);
+        service.RunningInstances.Should().BeEmpty("PID de outro processo nao e a JVM da instancia");
+        File.Exists(InstanceLayout.GetLockPath(directory)).Should().BeFalse();
+
+        (await service.StopAsync("alpha", TestToken)).Should().BeFalse();
+        _processes.KillCount.Should().Be(0, "Stop nunca pode matar um processo alheio");
+        _processes.HasAlive(7100).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Dispose_do_servico_nao_mata_o_processo_readotado()
     {
         var service = CreateService();

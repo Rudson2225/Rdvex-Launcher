@@ -7,32 +7,43 @@ namespace Rdvex.Launcher.Core.Infrastructure.Paths;
 /// Layout padrao derivado de <see cref="IPlatform"/>. Portatil: nao consulta SO
 /// nenhum, so o adapter — por isso mora no Core e nao num adapter.
 ///
+/// <para>
+/// Dono unico do nome: <see cref="IPlatform"/> devolve o diretorio base da
+/// categoria e este provider acrescenta <see cref="LauncherDirectoryName"/> uma
+/// unica vez, tanto em dados quanto em cache.
+/// </para>
+///
 /// <code>
 /// &lt;ApplicationData&gt;/RdvexLauncher/
-///   instances/   backups/   cache/   logs/
+///   instances/   backups/   logs/
+/// &lt;Cache&gt;/RdvexLauncher/
 /// </code>
 /// </summary>
 public sealed class DefaultPathProvider : IPathProvider
 {
     public const string LauncherDirectoryName = "RdvexLauncher";
 
-    private readonly IPlatform _platform;
-
     public DefaultPathProvider(IPlatform platform, string? rootOverride = null)
     {
         ArgumentNullException.ThrowIfNull(platform);
-        _platform = platform;
 
-        RootDirectory = string.IsNullOrWhiteSpace(rootOverride)
-            ? Path.Combine(platform.GetDirectory(PlatformDirectory.ApplicationData), LauncherDirectoryName)
-            : rootOverride;
+        var overridden = !string.IsNullOrWhiteSpace(rootOverride);
+        RootDirectory = overridden
+            ? rootOverride!
+            : Path.Combine(platform.GetDirectory(PlatformDirectory.ApplicationData), LauncherDirectoryName);
+
+        // Com raiz movida/portatil o cache acompanha a raiz; sem override ele mora
+        // no diretorio de cache da plataforma (LOCALAPPDATA/Caches/XDG_CACHE_HOME).
+        CacheDirectory = overridden
+            ? Path.Combine(RootDirectory, "cache")
+            : Path.Combine(platform.GetDirectory(PlatformDirectory.Cache), LauncherDirectoryName);
     }
 
     public string RootDirectory { get; }
 
     public string InstancesDirectory => Path.Combine(RootDirectory, InstanceLayout.InstancesDirectoryName);
 
-    public string CacheDirectory => Path.Combine(RootDirectory, "cache");
+    public string CacheDirectory { get; }
 
     public string BackupsDirectory => Path.Combine(RootDirectory, "backups");
 

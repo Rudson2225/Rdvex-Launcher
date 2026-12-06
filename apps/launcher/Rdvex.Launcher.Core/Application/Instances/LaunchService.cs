@@ -36,6 +36,12 @@ public sealed class LaunchService : ILaunchService, IDisposable
     /// </summary>
     private static readonly TimeSpan LockClockTolerance = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// Espera maxima pelo fim do processo depois do kill. O kill ja foi aceito;
+    /// o prazo existe para a UI nao pendurar num adapter que nao sinaliza a saida.
+    /// </summary>
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
+
     private readonly IPathProvider _paths;
     private readonly IFileSystem _fileSystem;
     private readonly JavaRuntimeSelector _javaSelector;
@@ -93,64 +99,104 @@ public sealed class LaunchService : ILaunchService, IDisposable
                 };
             }
 
-            var javaRuntime = await ResolveJavaAsync(context, cancellationToken).ConfigureAwait(false);
-            var classpath = BuildClasspath(instanceDirectory, minecraftDirectory);
-            var mainClass = await ResolveMainClassAsync(instanceDirectory, context.Manifest).ConfigureAwait(false);
-
-            var arguments = BuildJavaArguments(
-                classpath,
-                mainClass,
-                context.Manifest,
-                context.AdditionalArguments,
-                context.MemoryMb);
-
-            var environment = BuildEnvironment(javaRuntime, instanceDirectory);
-
-            var request = new ProcessStartRequest
+            // Reserva exclusiva antes do Process.Start: dois lancamentos na mesma
+            // instancia (mesmo em processos diferentes do launcher) nao podem
+            // iniciar duas JVMs. A reserva e sempre liberada no finally.
+            if (!InstanceLockFile.TryAcquireLaunchReservation(
+                    instanceDirectory,
+                    Environment.ProcessId,
+                    DateTimeOffset.UtcNow))
             {
-                ExecutablePath = javaRuntime.ExecutablePath,
-                Arguments = arguments,
-                WorkingDirectory = instanceDirectory,
-                EnvironmentVariables = environment,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
+                var concurrent = await TryGetRunningAsync(context.InstanceId, instanceDirectory, cancellationToken)
+                    .ConfigureAwait(false);
+                if (concurrent is not null)
+                {
+                    _log.Info(
+                        "launch",
+                        $"Instancia '{context.InstanceId}' iniciada por um lancamento concorrente (PID {concurrent.ProcessId}).");
+                    return new InstanceLaunchResult
+                    {
+                        Success = true,
+                        ProcessId = concurrent.ProcessId,
+                    };
+                }
 
-            _log.Debug("launch", $"Comando: {javaRuntime.ExecutablePath} {string.Join(" ", arguments)}");
+                _log.Warning(
+                    "launch",
+                    $"Instancia '{context.InstanceId}' ja esta sendo iniciada por outro lancamento; nenhum processo novo foi iniciado.");
+                return new InstanceLaunchResult
+                {
+                    Success = false,
+                    ErrorMessage = "A instancia ja esta sendo iniciada por outro lancamento.",
+                    ErrorCode = LauncherErrorCode.InvalidState,
+                };
+            }
 
-            var handle = await _processManager.StartAsync(request, cancellationToken).ConfigureAwait(false);
-            var processId = checked((int)handle.ProcessId);
-
-            var snapshot = new InstanceLock
+            try
             {
-                Pid = processId,
-                InstanceId = context.InstanceId,
-                StartedAtUtc = DateTimeOffset.UtcNow,
-                ExecutablePath = javaRuntime.ExecutablePath,
-            };
+                var javaRuntime = await ResolveJavaAsync(context, cancellationToken).ConfigureAwait(false);
+                var classpath = BuildClasspath(instanceDirectory, minecraftDirectory);
+                var mainClass = await ResolveMainClassAsync(instanceDirectory, context.Manifest).ConfigureAwait(false);
 
-            // O processo ja existe: a partir daqui o lancamento nao pode "desistir"
-            // por causa do lock. Uma falha de escrita vira log; o jogo continua.
-            await WriteLockAsync(instanceDirectory, snapshot).ConfigureAwait(false);
+                var arguments = BuildJavaArguments(
+                    classpath,
+                    mainClass,
+                    context.Manifest,
+                    context.AdditionalArguments,
+                    context.MemoryMb);
 
-            _running[context.InstanceId] = new RunningInstance
+                var environment = BuildEnvironment(javaRuntime, instanceDirectory);
+
+                var request = new ProcessStartRequest
+                {
+                    ExecutablePath = javaRuntime.ExecutablePath,
+                    Arguments = arguments,
+                    WorkingDirectory = instanceDirectory,
+                    EnvironmentVariables = environment,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                };
+
+                _log.Debug("launch", $"Comando: {javaRuntime.ExecutablePath} {string.Join(" ", arguments)}");
+
+                var handle = await _processManager.StartAsync(request, cancellationToken).ConfigureAwait(false);
+                var processId = checked((int)handle.ProcessId);
+
+                var snapshot = new InstanceLock
+                {
+                    Pid = processId,
+                    InstanceId = context.InstanceId,
+                    StartedAtUtc = DateTimeOffset.UtcNow,
+                    ExecutablePath = javaRuntime.ExecutablePath,
+                };
+
+                // O processo ja existe: a partir daqui o lancamento nao pode "desistir"
+                // por causa do lock. Uma falha de escrita vira log; o jogo continua.
+                await WriteLockAsync(instanceDirectory, snapshot).ConfigureAwait(false);
+
+                _running[context.InstanceId] = new RunningInstance
+                {
+                    InstanceId = context.InstanceId,
+                    ProcessId = processId,
+                    StartedAtUtc = snapshot.StartedAtUtc,
+                    InstanceDirectory = instanceDirectory,
+                    Handle = handle,
+                };
+
+                ObserveExit(handle, instanceDirectory, processId);
+
+                _log.Info("launch", $"Processo Java iniciado com PID {processId}");
+
+                return new InstanceLaunchResult
+                {
+                    Success = true,
+                    ProcessId = processId,
+                };
+            }
+            finally
             {
-                InstanceId = context.InstanceId,
-                ProcessId = processId,
-                StartedAtUtc = snapshot.StartedAtUtc,
-                InstanceDirectory = instanceDirectory,
-                Handle = handle,
-            };
-
-            ObserveExit(handle, instanceDirectory, processId);
-
-            _log.Info("launch", $"Processo Java iniciado com PID {processId}");
-
-            return new InstanceLaunchResult
-            {
-                Success = true,
-                ProcessId = processId,
-            };
+                InstanceLockFile.DeleteLaunchReservation(_fileSystem, instanceDirectory);
+            }
         }
         catch (LauncherException)
         {
@@ -166,6 +212,94 @@ public sealed class LaunchService : ILaunchService, IDisposable
                 ErrorCode = LauncherErrorCode.ProcessError,
             };
         }
+    }
+
+    /// <summary>
+    /// Estado de execucao da instancia. Consulta o dicionario desta sessao e, se
+    /// nao houver handle vivo, o <c>instance.lock</c> via reconciliacao — que ja
+    /// readota PID vivo e remove lock de PID morto/corrompido. Instancia valida
+    /// sem lock e simplesmente parada.
+    /// </summary>
+    public async Task<InstanceRuntimeStatus> GetStatusAsync(
+        string instanceId,
+        CancellationToken cancellationToken = default)
+    {
+        InstanceIdRule.EnsureValid(instanceId);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var instanceDirectory = _paths.GetInstanceDirectory(instanceId);
+        var running = await TryGetRunningAsync(instanceId, instanceDirectory, cancellationToken).ConfigureAwait(false);
+
+        return running is null
+            ? new InstanceRuntimeStatus
+            {
+                InstanceId = instanceId,
+                IsRunning = false,
+            }
+            : new InstanceRuntimeStatus
+            {
+                InstanceId = instanceId,
+                IsRunning = true,
+                ProcessId = running.ProcessId,
+                StartedAtUtc = running.StartedAtUtc,
+            };
+    }
+
+    /// <summary>
+    /// Encerra a JVM da instancia. Diferente de <see cref="Dispose"/>: aqui o
+    /// kill e o pedido explicito, nao um efeito de shutdown. Falso quando nao ha
+    /// processo vivo — parar uma instancia ja parada nao e erro.
+    /// </summary>
+    public async Task<bool> StopAsync(string instanceId, CancellationToken cancellationToken = default)
+    {
+        InstanceIdRule.EnsureValid(instanceId);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        var instanceDirectory = _paths.GetInstanceDirectory(instanceId);
+        var running = await TryGetRunningAsync(instanceId, instanceDirectory, cancellationToken).ConfigureAwait(false);
+        if (running is null)
+        {
+            return false;
+        }
+
+        await running.Handle.KillAsync(cancellationToken).ConfigureAwait(false);
+
+        // O observer de saida pode descartar o handle no meio da espera: processo
+        // descartado pelo observer ja saiu, mesmo desfecho do WaitForExit.
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(StopTimeout);
+        try
+        {
+            await running.Handle.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // Prazo esgotado: HasExited abaixo decide se o kill valeu.
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+
+        if (!HasExitedSafe(running.Handle))
+        {
+            _log.Warning(
+                "launch",
+                $"Kill do PID {running.ProcessId} da instancia '{instanceId}' nao confirmou saida em " +
+                $"{StopTimeout.TotalSeconds:0}s; estado preservado para a reconciliacao.");
+            return false;
+        }
+
+        // TryRemove: o observer pode ter removido o registro antes; isso nao e
+        // corrida perdida, e o mesmo desfecho.
+        _running.TryRemove(instanceId, out _);
+        running.Handle.Dispose();
+
+        // RemoveLockIfOwned, nao Delete cego: um lancamento novo pode ter
+        // sobrescrito o lock entre o kill e esta limpeza.
+        await RemoveLockIfOwnedAsync(instanceDirectory, running.ProcessId).ConfigureAwait(false);
+
+        _log.Info("launch", $"Instancia '{instanceId}' parada (PID {running.ProcessId}).");
+        return true;
     }
 
     public async Task<IReadOnlyList<InstanceReconciliation>> ReconcileOrphanedInstancesAsync(
@@ -359,7 +493,22 @@ public sealed class LaunchService : ILaunchService, IDisposable
             };
         }
 
-        LogNameMismatchIfAny(instanceId, snapshot, handle);
+        if (!HasCompatibleProcessName(snapshot, handle))
+        {
+            _log.Warning(
+                "launch",
+                $"PID {snapshot.Pid} da instancia '{instanceId}' tem nome '{handle.ProcessName}', esperado " +
+                $"'{Path.GetFileNameWithoutExtension(snapshot.ExecutablePath)}'. Processo alheio; lock removido sem readotar.");
+            handle.Dispose();
+            InstanceLockFile.Delete(_fileSystem, instanceDirectory);
+            return new InstanceReconciliation
+            {
+                InstanceId = instanceId,
+                State = InstanceReconciliationState.Recycled,
+                ProcessId = snapshot.Pid,
+                Detail = "Nome do processo diverge do executavel gravado no lock.",
+            };
+        }
 
         _running[instanceId] = new RunningInstance
         {
@@ -385,23 +534,33 @@ public sealed class LaunchService : ILaunchService, IDisposable
         handle.StartTimeUtc is { } startTimeUtc &&
         startTimeUtc > snapshot.StartedAtUtc + LockClockTolerance;
 
-    private void LogNameMismatchIfAny(string instanceId, InstanceLock snapshot, IProcessHandle handle)
+    /// <summary>Handle descartado conta como processo encerrado (o adapter so descarta depois da saida).</summary>
+    private static bool HasExitedSafe(IProcessHandle handle)
+    {
+        try
+        {
+            return handle.HasExited;
+        }
+        catch (ObjectDisposedException)
+        {
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// So readota quando o nome do processo bate com o executavel do lock. Sem
+    /// nome (adapter nao informa) nao ha como provar que e outro processo; o
+    /// horario de inicio continua sendo o sinal disponivel.
+    /// </summary>
+    private static bool HasCompatibleProcessName(InstanceLock snapshot, IProcessHandle handle)
     {
         var expectedName = Path.GetFileNameWithoutExtension(snapshot.ExecutablePath);
-        if (handle.ProcessName is not { Length: > 0 } actualName ||
-            expectedName.Length == 0 ||
-            string.Equals(actualName, expectedName, StringComparison.OrdinalIgnoreCase))
+        if (handle.ProcessName is not { Length: > 0 } actualName || expectedName.Length == 0)
         {
-            return;
+            return true;
         }
 
-        // Nome diferente nao basta para recusar: wrappers e symlinks trocam o nome
-        // do processo sem trocar a JVM. O inicio do processo e o sinal mais forte;
-        // sem ele, a adocao carrega a limitacao de PID reciclado documentada.
-        _log.Warning(
-            "launch",
-            $"PID {snapshot.Pid} da instancia '{instanceId}' tem nome '{actualName}', esperado '{expectedName}'. " +
-            "Pode ser PID reciclado; readotando porque o horario de inicio e compativel.");
+        return string.Equals(actualName, expectedName, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task WriteLockAsync(string instanceDirectory, InstanceLock snapshot)

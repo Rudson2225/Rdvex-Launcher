@@ -55,30 +55,11 @@ public sealed class NullDownloadManager : IDownloadManager
         DownloadBatchRequest request,
         IProgress<DownloadProgressReport>? progress,
         CancellationToken cancellationToken)
-        => throw new NotImplementedException("Use o HttpDownloadManager padrão do Core via LauncherCoreOptions.Downloads = null.");
+        => throw new LauncherException(LauncherErrorCode.PlatformUnsupported, "Download em lote não implementado neste adapter.", new Dictionary<string, string> { ["adapter"] = "IDownloadManager" });
 
     public IDownloadTask Start(
         DownloadRequest request,
         IProgress<DownloadProgressReport>? progress = null,
         CancellationToken cancellationToken = default)
-        => throw new NotImplementedException("Use o HttpDownloadManager padrão do Core via LauncherCoreOptions.Downloads = null.");
-}
-
-/// <summary>
-/// Log nulo para o Core.
-/// </summary>
-public sealed class NullLauncherLog : ILauncherLog
-{
-    public static readonly NullLauncherLog Instance = new();
-
-    private NullLauncherLog() { }
-
-    public void Log(
-        LauncherLogLevel level,
-        string category,
-        string message,
-        IReadOnlyDictionary<string, object?>? properties = null,
-        Exception? exception = null)
-    {
-    }
+        => throw new LauncherException(LauncherErrorCode.PlatformUnsupported, "Download isolado não implementado neste adapter.", new Dictionary<string, string> { ["adapter"] = "IDownloadManager" });
 }

@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Rdvex.Launcher.Core.Abstractions;
@@ -16,6 +14,8 @@ namespace Rdvex.Launcher.Desktop.Platform.Linux;
 /// </summary>
 public sealed class LinuxJavaManager : IJavaManager
 {
+    private const string JavaExecutable = "java";
+
     private static readonly string[] JvmSearchPaths =
     [
         "/usr/lib/jvm",
@@ -32,11 +32,7 @@ public sealed class LinuxJavaManager : IJavaManager
         var javaHome = Environment.GetEnvironmentVariable("JAVA_HOME");
         if (!string.IsNullOrEmpty(javaHome))
         {
-            var rt = await ProbeJavaHomeAsync(javaHome);
-            if (rt != null)
-            {
-                runtimes.Add(rt);
-            }
+            AddIfFound(runtimes, await JavaProbe.ProbeHomeAsync(javaHome, JavaExecutable));
         }
 
         // 2. SDKMAN
@@ -48,11 +44,7 @@ public sealed class LinuxJavaManager : IJavaManager
             {
                 foreach (var dir in Directory.GetDirectories(candidatesDir))
                 {
-                    var rt = await ProbeJavaHomeAsync(dir);
-                    if (rt != null)
-                    {
-                        runtimes.Add(rt);
-                    }
+                    AddIfFound(runtimes, await JavaProbe.ProbeHomeAsync(dir, JavaExecutable));
                 }
             }
         }
@@ -67,199 +59,35 @@ public sealed class LinuxJavaManager : IJavaManager
 
             foreach (var dir in Directory.GetDirectories(basePath))
             {
-                var rt = await ProbeJavaHomeAsync(dir);
-                if (rt != null)
-                {
-                    runtimes.Add(rt);
-                }
+                AddIfFound(runtimes, await JavaProbe.ProbeHomeAsync(dir, JavaExecutable));
             }
         }
 
         // 4. PATH - procurar java no PATH
-        var pathDirs = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(':');
+        var pathDirs = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator);
         foreach (var dir in pathDirs)
         {
-            var javaExe = Path.Combine(dir, "java");
+            var javaExe = Path.Combine(dir, JavaExecutable);
             if (File.Exists(javaExe) && !runtimes.Any(r => r.ExecutablePath == javaExe))
             {
-                var rt = await ProbeJavaExecutableAsync(javaExe);
-                if (rt != null)
-                {
-                    runtimes.Add(rt);
-                }
+                AddIfFound(runtimes, await JavaProbe.ProbeExecutableAsync(javaExe));
             }
         }
 
-        // Deduplicar por caminho do executável
-        var unique = runtimes
-            .GroupBy(r => r.ExecutablePath, StringComparer.OrdinalIgnoreCase)
-            .Select(g => g.First())
-            .OrderByDescending(r => r.MajorVersion)
-            .ThenBy(r => r.ExecutablePath)
-            .ToList();
-
-        return unique.AsReadOnly();
+        return JavaProbe.Deduplicate(runtimes);
     }
 
     public async Task<JavaRuntime?> ResolveAsync(JavaRequirement requirement, CancellationToken cancellationToken = default)
     {
         var runtimes = await DetectRuntimesAsync(cancellationToken);
-
-        // Filtrar por requisitos
-        var candidates = runtimes.Where(r =>
-        {
-            if (requirement.MinimumMajor.HasValue && r.MajorVersion < requirement.MinimumMajor.Value)
-            {
-                return false;
-            }
-
-            if (requirement.MaximumMajor.HasValue && r.MajorVersion > requirement.MaximumMajor.Value)
-            {
-                return false;
-            }
-
-            if (requirement.Architecture.HasValue && r.Architecture != requirement.Architecture.Value)
-            {
-                return false;
-            }
-
-            if (!string.IsNullOrEmpty(requirement.PreferredExecutablePath) &&
-                !string.Equals(r.ExecutablePath, requirement.PreferredExecutablePath, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            return true;
-        }).ToList();
-
-        // Selecionar o menor major que satisfaz (mais próximo do requisito)
-        return candidates
-            .OrderBy(r => r.MajorVersion)
-            .FirstOrDefault();
+        return JavaProbe.Select(runtimes, requirement);
     }
 
-    private static async Task<JavaRuntime?> ProbeJavaHomeAsync(string javaHome)
+    private static void AddIfFound(List<JavaRuntime> runtimes, JavaRuntime? runtime)
     {
-        var binDir = Path.Combine(javaHome, "bin");
-        var javaExe = Path.Combine(binDir, "java");
-        if (!File.Exists(javaExe))
+        if (runtime != null)
         {
-            return null;
+            runtimes.Add(runtime);
         }
-
-        return await ProbeJavaExecutableAsync(javaExe, javaHome);
-    }
-
-    private static async Task<JavaRuntime?> ProbeJavaExecutableAsync(string javaExe, string? homeHint = null)
-    {
-        try
-        {
-            var psi = new ProcessStartInfo
-            {
-                FileName = javaExe,
-                Arguments = "-version",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-
-            using var proc = Process.Start(psi);
-            if (proc == null)
-            {
-                return null;
-            }
-
-            var stderr = await proc.StandardError.ReadToEndAsync();
-            await proc.WaitForExitAsync();
-
-            var versionLine = stderr.Split('\n').FirstOrDefault(l => l.Contains("version"));
-            if (versionLine == null)
-            {
-                return null;
-            }
-
-            var versionMatch = System.Text.RegularExpressions.Regex.Match(versionLine, @"""(\d+(?:\.\d+)*)""");
-            if (!versionMatch.Success)
-            {
-                return null;
-            }
-
-            var versionStr = versionMatch.Groups[1].Value;
-            var parts = versionStr.Split('.');
-            if (parts.Length < 2)
-            {
-                return null;
-            }
-
-            var major = int.Parse(parts[0] == "1" && parts.Length >= 2 ? parts[1] : parts[0], System.Globalization.CultureInfo.InvariantCulture);
-
-            var arch = RuntimeInformation.ProcessArchitecture switch
-            {
-                Architecture.X64 => ArchitectureKind.X64,
-                Architecture.Arm64 => ArchitectureKind.Arm64,
-                _ => ArchitectureKind.Unknown,
-            };
-
-            return new JavaRuntime
-            {
-                Id = Guid.NewGuid().ToString(),
-                ExecutablePath = javaExe,
-                VersionString = versionLine.Trim(),
-                MajorVersion = major,
-                Architecture = arch,
-                Vendor = DetectVendor(stderr),
-            };
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private static string DetectVendor(string versionOutput)
-    {
-        var lower = versionOutput.ToLowerInvariant();
-        if (lower.Contains("temurin") || lower.Contains("adoptium"))
-        {
-            return "Eclipse Adoptium";
-        }
-
-        if (lower.Contains("zulu"))
-        {
-            return "Azul Zulu";
-        }
-
-        if (lower.Contains("oracle"))
-        {
-            return "Oracle";
-        }
-
-        if (lower.Contains("openjdk"))
-        {
-            return "OpenJDK";
-        }
-
-        if (lower.Contains("ibm"))
-        {
-            return "IBM";
-        }
-
-        if (lower.Contains("amazon") || lower.Contains("corretto"))
-        {
-            return "Amazon Corretto";
-        }
-
-        if (lower.Contains("microsoft"))
-        {
-            return "Microsoft";
-        }
-
-        if (lower.Contains("sap"))
-        {
-            return "SAP";
-        }
-
-        return "Unknown";
     }
 }

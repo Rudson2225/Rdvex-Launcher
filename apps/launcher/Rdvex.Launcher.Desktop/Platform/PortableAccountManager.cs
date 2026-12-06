@@ -9,21 +9,21 @@ using Rdvex.Launcher.Core.Abstractions;
 using Rdvex.Launcher.Core.Abstractions.Accounts;
 using Rdvex.Launcher.Core.Application.Accounts;
 
-namespace Rdvex.Launcher.Desktop.Platform.Linux;
+namespace Rdvex.Launcher.Desktop.Platform;
 
 /// <summary>
-/// Implementação Linux de <see cref="IAccountManager"/>.
-/// Persiste perfis offline em arquivo JSON local (~/.local/share/rdvex-launcher/accounts.json).
-/// OAuth Microsoft (PKCE) não implementado nesta fase - lança PlatformUnsupported.
+/// Implementação portátil de <see cref="IAccountManager"/>.
+/// Persiste perfis offline em arquivo JSON no diretório de dados do launcher.
+/// OAuth Microsoft (PKCE) não implementado nesta fase - lança NotSupportedException.
 /// </summary>
-public sealed class LinuxAccountManager : IAccountManager, IDisposable
+public sealed class PortableAccountManager : IAccountManager, IDisposable
 {
     private readonly string _accountsFile;
     private readonly OfflineProfileFactory _factory;
     private readonly SemaphoreSlim _lock = new(1, 1);
     private List<AccountProfile> _profiles = [];
 
-    public LinuxAccountManager(IPathProvider pathProvider)
+    public PortableAccountManager(IPathProvider pathProvider)
     {
         var dataRoot = pathProvider.InstancesDirectory;
         Directory.CreateDirectory(dataRoot);
