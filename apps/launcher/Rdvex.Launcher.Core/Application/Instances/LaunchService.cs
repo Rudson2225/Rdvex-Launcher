@@ -727,8 +727,10 @@ public sealed class LaunchService : ILaunchService, IDisposable
         var extraArgs = string.IsNullOrWhiteSpace(additionalArguments)
             ? Array.Empty<string>()
             : additionalArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var (jvmOptions, programArguments) = SplitAdditionalArguments(extraArgs);
 
-        AppendMemoryArguments(args, memoryMb, minimumMemoryMb, maximumMemoryMb, extraArgs);
+        AppendMemoryArguments(args, memoryMb, minimumMemoryMb, maximumMemoryMb, jvmOptions);
+        args.AddRange(jvmOptions);
 
         args.Add("-cp");
         args.Add(string.Join(Path.PathSeparator.ToString(), classpath));
@@ -743,12 +745,35 @@ public sealed class LaunchService : ILaunchService, IDisposable
         args.Add("--versionType");
         args.Add($"Rdvex {manifest.Loader} {manifest.LoaderVersion ?? "unknown"}");
 
-        if (extraArgs.Length > 0)
-        {
-            args.AddRange(extraArgs);
-        }
+        args.AddRange(programArguments);
 
         return args;
+    }
+
+    /// <summary>
+    /// -X/-D sao opcoes da JVM e so sao lidas antes da main class; o resto e
+    /// argumento do jogo e pertence ao depois dela.
+    /// </summary>
+    private static (List<string> JvmOptions, List<string> ProgramArguments) SplitAdditionalArguments(
+        IReadOnlyList<string> extraArgs)
+    {
+        var jvmOptions = new List<string>();
+        var programArguments = new List<string>();
+
+        foreach (var argument in extraArgs)
+        {
+            if (argument.StartsWith("-X", StringComparison.OrdinalIgnoreCase) ||
+                argument.StartsWith("-D", StringComparison.OrdinalIgnoreCase))
+            {
+                jvmOptions.Add(argument);
+            }
+            else
+            {
+                programArguments.Add(argument);
+            }
+        }
+
+        return (jvmOptions, programArguments);
     }
 
     /// <summary>

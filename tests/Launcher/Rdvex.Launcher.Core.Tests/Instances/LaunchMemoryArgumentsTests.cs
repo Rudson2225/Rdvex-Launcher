@@ -80,6 +80,26 @@ public sealed class LaunchMemoryArgumentsTests : IDisposable
         arguments.Count(argument => argument.StartsWith("-Xmx", StringComparison.OrdinalIgnoreCase)).Should().Be(1);
     }
 
+    [Fact]
+    public async Task Flags_JVM_e_classpath_vem_antes_da_main_class_e_argumentos_do_jogo_depois()
+    {
+        var arguments = await LaunchArgumentsAsync(
+            minimumMb: 1024,
+            maximumMb: 4096,
+            additionalArguments: "-Xss2M -Dteste=1 --width 1280");
+
+        var mainClass = arguments.ToList().IndexOf("net.minecraft.client.main.MainClass");
+        mainClass.Should().BeGreaterThan(-1);
+
+        foreach (var jvmArgument in new[] { "-Xms1024M", "-Xmx4096M", "-Xss2M", "-Dteste=1", "-cp" })
+        {
+            arguments.ToList().IndexOf(jvmArgument).Should().BeLessThan(mainClass, jvmArgument);
+        }
+
+        arguments.ToList().IndexOf("--width").Should().BeGreaterThan(mainClass);
+        arguments.ToList().IndexOf("1280").Should().BeGreaterThan(mainClass);
+    }
+
     private async Task<IReadOnlyList<string>> LaunchArgumentsAsync(
         int? memoryMb = null,
         int? minimumMb = null,
