@@ -14,7 +14,15 @@ public sealed record InstanceLaunchContext
     public required LauncherManifest Manifest { get; init; }
     public string? JavaPath { get; init; }
     public string? AdditionalArguments { get; init; }
+
+    /// <summary>Atalho legado: define -Xmx e -Xms = metade. Os campos Min/Max tem precedencia.</summary>
     public int? MemoryMb { get; init; }
+
+    /// <summary>Memoria inicial da JVM (-Xms), em MB. Nulo usa o atalho <see cref="MemoryMb"/> ou omite.</summary>
+    public int? MinimumMemoryMb { get; init; }
+
+    /// <summary>Memoria maxima da JVM (-Xmx), em MB. Nulo usa o atalho <see cref="MemoryMb"/> ou omite.</summary>
+    public int? MaximumMemoryMb { get; init; }
 
     public void Validate()
     {
