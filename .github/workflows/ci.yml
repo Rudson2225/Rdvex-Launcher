@@ -209,6 +209,56 @@ jobs:
         shell: bash
         run: bash scripts/package/macos-dmg.sh "artifacts/${{ matrix.rid }}" artifacts
 
+      # Assinatura condicional: o secret não pode aparecer em `if:`; o teste
+      # dentro do run pula com warning quando ele não existe (PRs de fork etc.).
+      - name: Sign Linux artifacts
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [[ -z "${GPG_PRIVATE_KEY:-}" ]]; then
+            echo "::warning::Code signing skipped: secret GPG_PRIVATE_KEY is not set."
+            exit 0
+          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gnupg
+          # dpkg-sig é legado e pode faltar nos repositórios; sem ele o script
+          # gera .deb.asc (formato que o apt não valida).
+          sudo apt-get install -y --no-install-recommends dpkg-sig \
+            || echo "::warning::dpkg-sig unavailable; .deb gets only a detached .deb.asc signature."
+          bash scripts/package/sign-linux.sh artifacts
+
+      - name: Sign Windows artifacts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          WINDOWS_CERT_P12: ${{ secrets.WINDOWS_CERT_P12 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CERT_P12)) {
+            Write-Host "::warning::Code signing skipped: secret WINDOWS_CERT_P12 is not set."
+            exit 0
+          }
+          ./scripts/package/sign-windows.ps1 -ArtifactsDir artifacts
+
+      - name: Sign and notarize macOS artifacts
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ -z "${APPLE_CERT_P12:-}" ]]; then
+            echo "::warning::Code signing skipped: secret APPLE_CERT_P12 is not set."
+            exit 0
+          fi
+          bash scripts/package/sign-macos.sh artifacts
+
       - name: Upload ${{ matrix.rid }} artifacts
         uses: actions/upload-artifact@v4
         with:

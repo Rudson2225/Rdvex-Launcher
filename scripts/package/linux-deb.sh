@@ -37,7 +37,9 @@ mkdir -p "$pkg/DEBIAN" \
 cp -a "$publish_dir"/. "$pkg/opt/rdvex-launcher/"
 install -m 0644 "$appsettings" "$pkg/opt/rdvex-launcher/appsettings.json"
 chmod 0755 "$pkg/opt/rdvex-launcher/$bin_name"
+# O CLI headless (sessão 5) também é invocado como "rdvex".
 ln -s "/opt/rdvex-launcher/$bin_name" "$pkg/usr/bin/rdvex-launcher"
+ln -s "/opt/rdvex-launcher/$bin_name" "$pkg/usr/bin/rdvex"
 install -m 0644 "$icon_png" "$pkg/usr/share/icons/hicolor/256x256/apps/rdvex-launcher.png"
 
 cat > "$pkg/usr/share/applications/rdvex-launcher.desktop" <<'EOF'
