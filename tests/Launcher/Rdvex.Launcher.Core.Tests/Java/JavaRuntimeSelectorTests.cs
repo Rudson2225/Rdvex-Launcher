@@ -5,8 +5,28 @@ using Rdvex.Launcher.Core.Domain.Errors;
 
 namespace Rdvex.Launcher.Core.Tests.Java;
 
-public sealed class JavaRuntimeSelectorTests
+public sealed class JavaRuntimeSelectorTests : IDisposable
 {
+    private readonly List<string> _tempRoots = [];
+
+    public void Dispose()
+    {
+        foreach (var root in _tempRoots)
+        {
+            try
+            {
+                Directory.Delete(root, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        GC.SuppressFinalize(this);
+    }
     [Theory]
     [InlineData(17, 17, true)]
     [InlineData(16, 17, false)]
@@ -90,6 +110,60 @@ public sealed class JavaRuntimeSelectorTests
             .Where(exception =>
                 exception.Code == LauncherErrorCode.JavaIncompatible &&
                 exception.Context["detected"].Contains('8'));
+    }
+
+    [Fact]
+    public async Task Override_manual_fora_dos_caminhos_detectados_e_retornado()
+    {
+        var executable = CreateJavaExecutable();
+        var selector = new JavaRuntimeSelector(new FakeJavaManager(Runtime("java-17", 17)));
+
+        var selected = await selector.SelectAsync(
+            new JavaRequirement { MinimumMajor = 17, PreferredExecutablePath = executable },
+            TestContext.Current.CancellationToken);
+
+        selected.Should().NotBeNull();
+        selected!.ExecutablePath.Should().Be(executable);
+    }
+
+    [Fact]
+    public async Task Override_manual_inexistente_cai_no_fallback_detectado()
+    {
+        var selector = new JavaRuntimeSelector(new FakeJavaManager(Runtime("java-17", 17)));
+
+        var selected = await selector.SelectRequiredAsync(
+            new JavaRequirement
+            {
+                MinimumMajor = 17,
+                PreferredExecutablePath = Path.Combine(Path.GetTempPath(), "rdvex-nao-existe", "java"),
+            },
+            TestContext.Current.CancellationToken);
+
+        selected.Id.Should().Be("java-17");
+    }
+
+    [Fact]
+    public async Task Override_manual_sozinho_dispensa_a_deteccao()
+    {
+        var executable = CreateJavaExecutable();
+        var selector = new JavaRuntimeSelector(new FakeJavaManager());
+
+        var selected = await selector.SelectRequiredAsync(
+            new JavaRequirement { MinimumMajor = 17, PreferredExecutablePath = executable },
+            TestContext.Current.CancellationToken);
+
+        selected.ExecutablePath.Should().Be(executable);
+    }
+
+    private string CreateJavaExecutable()
+    {
+        var root = Directory.CreateTempSubdirectory("rdvex-java-").FullName;
+        _tempRoots.Add(root);
+
+        var executable = Path.Combine(root, "fora-da-deteccao", "bin", "java");
+        Directory.CreateDirectory(Path.GetDirectoryName(executable)!);
+        File.WriteAllText(executable, string.Empty);
+        return executable;
     }
 
     private static JavaRuntime Runtime(

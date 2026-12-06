@@ -70,6 +70,12 @@ public sealed class JavaRuntimeSelector
         ArgumentNullException.ThrowIfNull(requirement);
 
         var runtimes = await _javaManager.DetectRuntimesAsync(cancellationToken).ConfigureAwait(false);
+        if (FindPreferredExecutable(requirement, runtimes) is { } preferred)
+        {
+            _log.Debug("java", $"Executavel Java configurado manualmente: {preferred.ExecutablePath}.");
+            return preferred;
+        }
+
         var compatible = runtimes
             .Where(runtime => IsCompatible(runtime, requirement))
             .ToList();
@@ -94,6 +100,12 @@ public sealed class JavaRuntimeSelector
         ArgumentNullException.ThrowIfNull(requirement);
 
         var runtimes = await _javaManager.DetectRuntimesAsync(cancellationToken).ConfigureAwait(false);
+        if (FindPreferredExecutable(requirement, runtimes) is { } preferred)
+        {
+            _log.Debug("java", $"Executavel Java configurado manualmente: {preferred.ExecutablePath}.");
+            return preferred;
+        }
+
         if (runtimes.Count == 0)
         {
             throw new LauncherException(
@@ -121,6 +133,62 @@ public sealed class JavaRuntimeSelector
             });
     }
 
+    /// <summary>
+    /// Override manual do usuario vale mesmo fora dos diretorios que o adapter
+    /// detecta: se o arquivo existe, ele e a resposta. Quando o caminho tambem
+    /// aparece na deteccao, aproveita major/arquitetura do probe; fora dela a
+    /// versao fica desconhecida (0) porque o Core nao executa <c>java -version</c>.
+    /// </summary>
+    private static JavaRuntime? FindPreferredExecutable(
+        JavaRequirement requirement,
+        IReadOnlyList<JavaRuntime> detected)
+    {
+        var executablePath = NormalizeExecutablePath(requirement.PreferredExecutablePath);
+        if (executablePath is null)
+        {
+            return null;
+        }
+
+        var detectedMatch = detected.FirstOrDefault(runtime => SamePath(runtime.ExecutablePath, executablePath));
+        if (detectedMatch is not null)
+        {
+            return detectedMatch;
+        }
+
+        return new JavaRuntime
+        {
+            Id = executablePath,
+            ExecutablePath = executablePath,
+            VersionString = "executavel configurado manualmente; versao nao verificada",
+            MajorVersion = 0,
+        };
+    }
+
+    private static string? NormalizeExecutablePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var fullPath = Path.GetFullPath(path);
+            return File.Exists(fullPath) ? fullPath : null;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static bool SamePath(string left, string right) =>
+        string.Equals(
+            left,
+            right,
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
     private static JavaRuntime? Pick(List<JavaRuntime> compatible, JavaRequirement requirement)
     {
         if (compatible.Count == 0)
@@ -138,7 +206,7 @@ public sealed class JavaRuntimeSelector
 
     private static bool PreferredExecutable(JavaRuntime runtime, JavaRequirement requirement) =>
         !string.IsNullOrWhiteSpace(requirement.PreferredExecutablePath) &&
-        string.Equals(runtime.ExecutablePath, requirement.PreferredExecutablePath, StringComparison.Ordinal);
+        SamePath(runtime.ExecutablePath, requirement.PreferredExecutablePath);
 
     private static bool MatchesArchitecture(JavaRuntime runtime, JavaRequirement requirement) =>
         requirement.Architecture is { } wanted &&
