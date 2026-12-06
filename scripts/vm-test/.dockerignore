@@ -1,0 +1,8 @@
+# Contexto do build: este diretório.
+# NÃO ignore *.deb: o Dockerfile faz `COPY ${DEB} /tmp/rdvex.deb` e ${DEB} é o
+# nome do pacote copiado para cá pelo workflow (ou pelo README). Ignorar *.deb
+# quebraria o COPY.
+README.md
+*.log
+.git
+.DS_Store

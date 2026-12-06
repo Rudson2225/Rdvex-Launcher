@@ -12,6 +12,7 @@ REDENERD_PGDATA=/
 *.bak
 
 # Ferramentas e artefatos gerados
+scripts/vm-test/*.deb
 .gsd/
 graphify-out*/
 launcher-preview/

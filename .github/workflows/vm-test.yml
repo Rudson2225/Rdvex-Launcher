@@ -1,0 +1,69 @@
+name: VM Test
+
+# Instala o .deb num Ubuntu 22.04 limpo e executa o contrato do CLI sem
+# display. Separado do ci.yml de propósito: testa o pacote instalado, não o
+# build.
+on:
+  push:
+    branches:
+      - main
+      - feat/rdvex-session5
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vm-test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+jobs:
+  vm-test:
+    name: Instalação Ubuntu 22.04 headless
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish launcher (linux-x64)
+        shell: bash
+        run: >
+          dotnet publish apps/launcher/Rdvex.Launcher.Desktop/Rdvex.Launcher.Desktop.csproj
+          -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true
+          -o artifacts/linux-x64
+
+      - name: Empacotar .deb
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=0.1.0 bash scripts/package/linux-deb.sh artifacts/linux-x64 artifacts
+          shopt -s nullglob
+          debs=(artifacts/Rdvex-Launcher-*-linux-amd64.deb)
+          if (( ${#debs[@]} != 1 )); then
+            echo "::error::esperado exatamente 1 .deb em artifacts/, encontrado ${#debs[@]}"
+            exit 1
+          fi
+          # O .deb precisa estar no contexto do docker build (scripts/vm-test).
+          cp "${debs[0]}" scripts/vm-test/
+          echo "DEB=$(basename "${debs[0]}")" >> "$GITHUB_ENV"
+
+      - name: Build da imagem de teste
+        run: docker build --build-arg "DEB=$DEB" -f scripts/vm-test/Dockerfile -t rdvex-vm-test scripts/vm-test
+
+      - name: Rodar teste de instalação headless
+        run: docker run --rm rdvex-vm-test
