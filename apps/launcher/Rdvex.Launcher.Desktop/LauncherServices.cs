@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Rdvex.Launcher.Core.Abstractions;
 using Rdvex.Launcher.Core.Abstractions.Accounts;
 using Rdvex.Launcher.Core.Abstractions.Api;
+using Rdvex.Launcher.Core.Abstractions.Settings;
 using Rdvex.Launcher.Core.Api;
 using Rdvex.Launcher.Core.Application.Manifests;
 using Rdvex.Launcher.Core.Infrastructure.Downloads;
@@ -13,6 +14,7 @@ using Rdvex.Launcher.Core.Infrastructure.FileSystem;
 using Rdvex.Launcher.Core.Infrastructure.Hashing;
 using Rdvex.Launcher.Core.Infrastructure.Logging;
 using Rdvex.Launcher.Core.Infrastructure.Paths;
+using Rdvex.Launcher.Core.Infrastructure.Settings;
 using Rdvex.Launcher.Desktop.Platform;
 using Rdvex.Launcher.Desktop.Platform.Linux;
 using Rdvex.Launcher.Desktop.Platform.MacOs;
@@ -64,8 +66,14 @@ internal static class LauncherServices
         // Core services
         services.AddSingleton<ManifestService>();
         services.AddSingleton<ILauncherEventBus, LauncherEventBus>();
+
+        // Preferencias em ApplicationData fixo: nao depende de IPathProvider, entao
+        // o override de diretorio pode alimentar a fabrica abaixo sem ciclo.
+        services.AddSingleton<ILauncherSettingsStore>(_ => new JsonLauncherSettingsStore());
         services.AddSingleton<IPathProvider>(sp =>
-            new DefaultPathProvider(sp.GetRequiredService<IPlatform>()));
+            new DefaultPathProvider(
+                sp.GetRequiredService<IPlatform>(),
+                sp.GetRequiredService<ILauncherSettingsStore>().Load().DataDirectoryOverride));
 
         // Sink de log em arquivo no diretório de dados do launcher, com 7 dias de retenção.
         services.AddSingleton(sp =>
