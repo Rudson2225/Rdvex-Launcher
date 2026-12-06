@@ -27,16 +27,49 @@ public sealed class DefaultPathProvider : IPathProvider
     {
         ArgumentNullException.ThrowIfNull(platform);
 
-        var overridden = !string.IsNullOrWhiteSpace(rootOverride);
-        RootDirectory = overridden
-            ? rootOverride!
-            : Path.Combine(platform.GetDirectory(PlatformDirectory.ApplicationData), LauncherDirectoryName);
+        if (TryNormalizeRoot(rootOverride, out var normalizedRoot))
+        {
+            RootDirectory = normalizedRoot;
 
-        // Com raiz movida/portatil o cache acompanha a raiz; sem override ele mora
-        // no diretorio de cache da plataforma (LOCALAPPDATA/Caches/XDG_CACHE_HOME).
-        CacheDirectory = overridden
-            ? Path.Combine(RootDirectory, "cache")
-            : Path.Combine(platform.GetDirectory(PlatformDirectory.Cache), LauncherDirectoryName);
+            // Com raiz movida/portatil o cache acompanha a raiz.
+            CacheDirectory = Path.Combine(RootDirectory, "cache");
+        }
+        else
+        {
+            RootDirectory = Path.Combine(
+                platform.GetDirectory(PlatformDirectory.ApplicationData),
+                LauncherDirectoryName);
+
+            // Sem override o cache mora no diretorio de cache da plataforma
+            // (LOCALAPPDATA/Caches/XDG_CACHE_HOME).
+            CacheDirectory = Path.Combine(
+                platform.GetDirectory(PlatformDirectory.Cache),
+                LauncherDirectoryName);
+        }
+    }
+
+    /// <summary>
+    /// Override invalido (caractere proibido, caminho longo demais) nao pode
+    /// derrubar o startup: sem normalizacao possivel, vale o diretorio padrao.
+    /// </summary>
+    private static bool TryNormalizeRoot(string? rootOverride, out string root)
+    {
+        root = string.Empty;
+        if (string.IsNullOrWhiteSpace(rootOverride))
+        {
+            return false;
+        }
+
+        try
+        {
+            root = Path.GetFullPath(rootOverride.Trim());
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return false;
+        }
     }
 
     public string RootDirectory { get; }
