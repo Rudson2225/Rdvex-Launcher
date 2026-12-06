@@ -5,12 +5,13 @@
     x:Class="Rdvex.Launcher.Desktop.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
     Title="Rdvex Launcher"
+    Icon="avares://Rdvex.Launcher.Desktop/Assets/icon.png"
     Width="1100" Height="760"
     MinWidth="900" MinHeight="600"
     WindowStartupLocation="CenterScreen">
 
     <Grid RowDefinitions="Auto,Auto,*,Auto">
-        <!-- Banner de erro: ação de recuperação é abrir o log. -->
+        <!-- Banner de erro: altura limitada + wrap para nunca expulsar o conteúdo da janela. -->
         <Border Grid.Row="0"
                 IsVisible="{Binding HasError}"
                 Background="#FDECEA"
@@ -18,14 +19,19 @@
                 BorderThickness="0,0,0,1"
                 Padding="12,8">
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding ErrorMessage}"
-                           Foreground="#8B1A1A"
-                           TextWrapping="Wrap"
-                           VerticalAlignment="Center" />
+                <ScrollViewer MaxHeight="88"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="#8B1A1A"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center" />
+                </ScrollViewer>
                 <Button Grid.Column="1"
                         Content="Abrir log"
                         Command="{Binding OpenLogCommand}"
-                        Margin="12,0,0,0" />
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center" />
             </Grid>
         </Border>
 
@@ -37,113 +43,147 @@
         </Menu>
 
         <!-- Área principal -->
-        <ScrollViewer Grid.Row="2" Margin="16,0,16,8" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="2"
+                      Margin="16,4,16,8"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
             <StackPanel Spacing="12">
                 <TextBlock Text="Rdvex Launcher" FontSize="24" FontWeight="Bold" />
 
                 <!-- Java -->
                 <GroupBox Header="Java">
-                    <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="{Binding JavaStatusText}"
                                    VerticalAlignment="Center"
                                    TextWrapping="Wrap" />
-                        <Button Content="Baixar Java"
+                        <Button Grid.Column="1"
+                                Content="Baixar Java"
                                 Command="{Binding OpenJavaDownloadCommand}"
-                                IsVisible="{Binding NeedsJavaDownload}" />
-                    </StackPanel>
+                                IsVisible="{Binding NeedsJavaDownload}"
+                                Margin="12,0,0,0"
+                                VerticalAlignment="Center" />
+                    </Grid>
                 </GroupBox>
 
                 <!-- Adicionar modpack -->
                 <GroupBox Header="Adicionar modpack">
-                    <StackPanel Spacing="8">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
                             <TextBox Text="{Binding ManifestUrl}"
                                      PlaceholderText="URL do manifest JSON (http ou https)"
-                                     Width="460" />
-                            <Button Content="Adicionar por URL"
-                                    Command="{Binding AddManifestFromUrlCommand}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                     VerticalAlignment="Center" />
+                            <Button Grid.Column="1"
+                                    Content="Adicionar por URL"
+                                    Command="{Binding AddManifestFromUrlCommand}"
+                                    Margin="8,0,0,0" />
+                        </Grid>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
                             <Button Content="Importar .mrpack..."
                                     Click="OnImportMrpackClick" />
-                            <TextBlock Text="Aceita .mrpack ou manifest .json"
-                                       Foreground="Gray"
-                                       FontSize="12"
+                            <TextBlock Classes="hint"
+                                       Text="Aceita .mrpack ou manifest .json"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
                 </GroupBox>
 
                 <!-- Progresso do download/instalação -->
                 <GroupBox Header="Progresso" IsVisible="{Binding IsInstalling}">
                     <StackPanel Spacing="6">
-                        <TextBlock Text="{Binding InstallStatus}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding InstallStatus}"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding InstallStatus}" />
                         <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Height="16" />
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{Binding CurrentFileText}"
-                                       Foreground="Gray"
-                                       FontSize="12"
-                                       TextTrimming="CharacterEllipsis" />
+                                       Classes="hint"
+                                       TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding CurrentFileText}" />
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0">
-                                <TextBlock Text="{Binding DownloadSpeedText}" FontSize="12" />
-                                <TextBlock Text="{Binding EtaText}" FontSize="12" />
+                                <TextBlock Text="{Binding DownloadSpeedText}" Classes="hint" />
+                                <TextBlock Text="{Binding EtaText}" Classes="hint" />
                             </StackPanel>
                         </Grid>
-                        <TextBlock Text="{Binding FilesProgressText}" Foreground="Gray" FontSize="12" />
+                        <TextBlock Text="{Binding FilesProgressText}" Classes="hint" />
                     </StackPanel>
                 </GroupBox>
 
-                <!-- Lista de instâncias -->
-                <TextBlock Text="Instâncias" FontSize="16" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <!-- Lista de instâncias: rolagem própria e teto de altura. -->
+                <TextBlock Classes="section-title" Text="Instâncias" Margin="0,4,0,0" />
 
-                <ItemsControl ItemsSource="{Binding Instances}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="vm:InstanceItem">
-                            <Border BorderBrush="#DDDDDD" BorderThickness="0,0,0,1" Padding="8,10">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel Spacing="2">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" />
-                                        <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <TextBlock Text="{Binding MinecraftVersion, StringFormat='MC {0}'}"
-                                                       Foreground="Gray" FontSize="12" />
-                                            <TextBlock Text="{Binding Loader}" Foreground="Gray" FontSize="12" />
-                                            <TextBlock Text="{Binding SizeFormatted}" Foreground="Gray" FontSize="12" />
+                <ScrollViewer MaxHeight="320"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl ItemsSource="{Binding Instances}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InstanceItem">
+                                <Border BorderBrush="#E3E3E3" BorderThickness="0,0,0,1" Padding="8,10">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontWeight="SemiBold"
+                                                       FontSize="14"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding Name}" />
+                                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <TextBlock Text="{Binding MinecraftVersion, StringFormat='MC {0}'}"
+                                                           Classes="hint" />
+                                                <TextBlock Text="{Binding Loader}" Classes="hint" />
+                                                <TextBlock Text="{Binding SizeFormatted}" Classes="hint" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding HealthText}"
+                                                       FontSize="12"
+                                                       Foreground="#4A4A4A"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding HealthText}" />
+                                            <!-- Texto explícito: o status não depende só de cor. -->
+                                            <TextBlock Text="{Binding RuntimeStatusText}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding HealthText}" FontSize="12" />
-                                        <TextBlock Text="{Binding RuntimeStatusText}" FontSize="12" FontWeight="SemiBold" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="1"
-                                                Orientation="Horizontal"
-                                                Spacing="6"
-                                                VerticalAlignment="Center">
-                                        <Button Content="Lançar"
-                                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LaunchInstanceCommand}"
-                                                CommandParameter="{Binding}"
-                                                IsEnabled="{Binding CanLaunch}" />
-                                        <Button Content="Parar"
-                                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).StopInstanceCommand}"
-                                                CommandParameter="{Binding}"
-                                                IsEnabled="{Binding CanStop}" />
-                                        <Button Content="Verificar"
-                                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).VerifyInstanceCommand}"
-                                                CommandParameter="{Binding}" />
-                                        <Button Content="Reparar"
-                                                Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RepairInstanceCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </StackPanel>
-                                </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    Spacing="6"
+                                                    Margin="12,0,0,0"
+                                                    VerticalAlignment="Center">
+                                            <Button Classes="compact"
+                                                    Content="Lançar"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LaunchInstanceCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsEnabled="{Binding CanLaunch}" />
+                                            <Button Classes="compact"
+                                                    Content="Parar"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).StopInstanceCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsEnabled="{Binding CanStop}" />
+                                            <Button Classes="compact"
+                                                    Content="Verificar"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).VerifyInstanceCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Classes="compact"
+                                                    Content="Reparar"
+                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RepairInstanceCommand}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
 
-                <!-- Registros -->
-                <GroupBox Header="Registros">
-                    <ScrollViewer MaxHeight="180" VerticalScrollBarVisibility="Auto">
+                <!-- Registros: wrap para caminhos longos e teto de altura. -->
+                <GroupBox Header="Registros" Margin="0,4,0,0">
+                    <ScrollViewer MaxHeight="160"
+                                  VerticalScrollBarVisibility="Auto"
+                                  HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding LogMessages}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding}" FontFamily="Monospace" FontSize="11" />
+                                    <TextBlock Text="{Binding}"
+                                               Classes="log-line"
+                                               TextWrapping="Wrap" />
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -154,17 +194,25 @@
 
         <!-- Barra de status inferior -->
         <Border Grid.Row="3" BorderBrush="#DDDDDD" BorderThickness="0,1,0,0" Padding="10,4">
-            <StackPanel Orientation="Horizontal" Spacing="16">
-                <TextBlock Text="{Binding OperationStatus}" FontSize="12" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding InstallStatus}"
-                           IsVisible="{Binding IsInstalling}"
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Text="{Binding OperationStatus}"
                            FontSize="12"
-                           VerticalAlignment="Center" />
-                <TextBlock Text="Lançando..."
-                           IsVisible="{Binding IsLaunching}"
-                           FontSize="12"
-                           VerticalAlignment="Center" />
-            </StackPanel>
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding OperationStatus}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="12,0,0,0">
+                    <TextBlock Text="{Binding InstallStatus}"
+                               IsVisible="{Binding IsInstalling}"
+                               FontSize="12"
+                               MaxWidth="320"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Lançando..."
+                               IsVisible="{Binding IsLaunching}"
+                               FontSize="12"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Window>
