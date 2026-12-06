@@ -33,6 +33,10 @@ public partial class MainWindowViewModel
 
     public string AppVersionText { get; private set; } = "v1.0.0";
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage(
+        "Performance",
+        "CA1822:Mark members as static",
+        Justification = "Propriedade vinculada via XAML; o binding exige membro de instancia.")]
     public string GitHubUrl => GitHubRepositoryUrl;
 
     public string DataDirectory => _paths.RootDirectory;
