@@ -9,6 +9,12 @@ public sealed record LauncherSettings
     public const int DefaultMinMemoryMb = 1024;
     public const int DefaultMaxMemoryMb = 4096;
 
+    /// <summary>Piso de memoria aceito pelo launcher; abaixo disso a JVM mal inicia.</summary>
+    public const int MinimumAllowedMemoryMb = 256;
+
+    /// <summary>Teto de memoria aceito pelo launcher; acima disso e erro de configuracao.</summary>
+    public const int MaximumAllowedMemoryMb = 65536;
+
     public int MinMemoryMb { get; init; } = DefaultMinMemoryMb;
 
     public int MaxMemoryMb { get; init; } = DefaultMaxMemoryMb;

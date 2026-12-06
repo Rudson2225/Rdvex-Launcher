@@ -78,8 +78,9 @@ public sealed class JsonLauncherSettingsStore : ILauncherSettingsStore
     }
 
     /// <summary>
-    /// Memoria fora da faixa (nao positiva ou Min &gt; Max) volta aos defaults;
-    /// caminhos em branco viram null. Um campo invalido nao descarta os outros.
+    /// Memoria fora da faixa 256..65536 MB e limitada aos extremos; valores nao
+    /// positivos ou Min &gt; Max continuam voltando aos defaults. Caminhos em
+    /// branco viram null. Um campo invalido nao descarta os outros.
     /// </summary>
     private static LauncherSettings Sanitize(LauncherSettings? settings)
     {
@@ -88,15 +89,24 @@ public sealed class JsonLauncherSettingsStore : ILauncherSettingsStore
             return new LauncherSettings();
         }
 
+        var minimum = Math.Clamp(
+            settings.MinMemoryMb,
+            LauncherSettings.MinimumAllowedMemoryMb,
+            LauncherSettings.MaximumAllowedMemoryMb);
+        var maximum = Math.Clamp(
+            settings.MaxMemoryMb,
+            LauncherSettings.MinimumAllowedMemoryMb,
+            LauncherSettings.MaximumAllowedMemoryMb);
+
         var memoryIsValid =
             settings.MinMemoryMb > 0 &&
             settings.MaxMemoryMb > 0 &&
-            settings.MinMemoryMb <= settings.MaxMemoryMb;
+            minimum <= maximum;
 
         return new LauncherSettings
         {
-            MinMemoryMb = memoryIsValid ? settings.MinMemoryMb : LauncherSettings.DefaultMinMemoryMb,
-            MaxMemoryMb = memoryIsValid ? settings.MaxMemoryMb : LauncherSettings.DefaultMaxMemoryMb,
+            MinMemoryMb = memoryIsValid ? minimum : LauncherSettings.DefaultMinMemoryMb,
+            MaxMemoryMb = memoryIsValid ? maximum : LauncherSettings.DefaultMaxMemoryMb,
             DataDirectoryOverride = NullIfBlank(settings.DataDirectoryOverride),
             JavaExecutableOverride = NullIfBlank(settings.JavaExecutableOverride),
         };

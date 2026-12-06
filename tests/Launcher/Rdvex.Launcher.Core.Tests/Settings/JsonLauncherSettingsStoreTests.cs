@@ -104,6 +104,23 @@ public sealed class JsonLauncherSettingsStoreTests : IDisposable
         loaded.MaxMemoryMb.Should().Be(LauncherSettings.DefaultMaxMemoryMb);
     }
 
+    [Theory]
+    [InlineData(100, 512, 256, 512)]
+    [InlineData(512, 80000, 512, 65536)]
+    [InlineData(100, 80000, 256, 65536)]
+    public void Memoria_fora_da_faixa_e_limitada_aos_extremos(int min, int max, int expectedMin, int expectedMax)
+    {
+        var store = new JsonLauncherSettingsStore(_settingsPath);
+        File.WriteAllText(
+            _settingsPath,
+            $$"""{"minMemoryMb":{{min}},"maxMemoryMb":{{max}}}""");
+
+        var loaded = store.Load();
+
+        loaded.MinMemoryMb.Should().Be(expectedMin);
+        loaded.MaxMemoryMb.Should().Be(expectedMax);
+    }
+
     [Fact]
     public void Caminhos_em_branco_viram_null()
     {

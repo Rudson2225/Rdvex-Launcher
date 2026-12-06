@@ -29,6 +29,25 @@ public sealed record InstanceLaunchContext
         ArgumentException.ThrowIfNullOrEmpty(InstanceId);
         ArgumentException.ThrowIfNullOrEmpty(InstanceName);
         ArgumentNullException.ThrowIfNull(Manifest);
+
+        ValidateMemory(nameof(MemoryMb), MemoryMb);
+        ValidateMemory(nameof(MinimumMemoryMb), MinimumMemoryMb);
+        ValidateMemory(nameof(MaximumMemoryMb), MaximumMemoryMb);
+
+        if (MinimumMemoryMb is { } minimum && MaximumMemoryMb is { } maximum && minimum > maximum)
+        {
+            throw new ArgumentException(
+                $"Memoria minima ({minimum} MB) nao pode ser maior que a maxima ({maximum} MB).",
+                nameof(MinimumMemoryMb));
+        }
+    }
+
+    private static void ValidateMemory(string name, int? value)
+    {
+        if (value is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(name, value, "Memoria deve ser positiva em MB.");
+        }
     }
 }
 
