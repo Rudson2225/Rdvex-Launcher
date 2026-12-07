@@ -27,7 +27,7 @@ namespace Rdvex.Launcher.Core.Application.Instances;
 /// JVMs vivas sem reinicia-las; locks de PIDs mortos ou ilegiveis sao removidos.
 /// </para>
 /// </summary>
-public sealed class LaunchService : ILaunchService, IDisposable
+public sealed class LaunchService : ILaunchService, IInstanceRuntimeProbe, IDisposable
 {
     /// <summary>
     /// Folga entre o inicio real do processo e a gravacao do lock. Relogio e

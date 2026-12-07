@@ -9,6 +9,9 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rdvex.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Abstractions.Instances;
+using Rdvex.Launcher.Core.Abstractions.News;
+using Rdvex.Launcher.Core.Abstractions.Servers;
 using Rdvex.Launcher.Core.Abstractions.Settings;
 using Rdvex.Launcher.Core.Api;
 using Rdvex.Launcher.Core.Application.Instances;
@@ -33,6 +36,7 @@ public partial class MainWindowViewModel : IDisposable
     private readonly ManifestService _manifests = new();
     private readonly IDisposable _eventSubscription;
     private readonly bool _ownsHttpClient;
+    private readonly IInstanceSettingsStore? _instanceSettingsStore;
 
     private DispatcherTimer? _statusTimer;
     private int _refreshingStatuses;
@@ -55,7 +59,10 @@ public partial class MainWindowViewModel : IDisposable
         FileLauncherLog log,
         HttpClient? httpClient = null,
         ILauncherSettingsStore? settingsStore = null,
-        IPlatform? platform = null)
+        IPlatform? platform = null,
+        INewsService? newsService = null,
+        IServerDirectoryService? serverDirectoryService = null,
+        IInstanceSettingsStore? instanceSettingsStore = null)
     {
         _core = core;
         _events = events;
@@ -63,6 +70,9 @@ public partial class MainWindowViewModel : IDisposable
         _log = log;
         _ownsHttpClient = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        _newsService = newsService;
+        _serverDirectoryService = serverDirectoryService;
+        _instanceSettingsStore = instanceSettingsStore;
         InitializeSettings(settingsStore, platform);
         _eventSubscription = _events.Subscribe(OnCoreEvent);
     }
@@ -118,6 +128,7 @@ public partial class MainWindowViewModel : IDisposable
             await ReloadInstancesAsync();
             await LoadJavaAsync();
             await RefreshRuntimeStatusesAsync();
+            _ = LoadSession7PanelsAsync();
 
             _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
             _statusTimer.Tick += OnStatusTimerTick;
@@ -176,6 +187,51 @@ public partial class MainWindowViewModel : IDisposable
 
     /// <summary>Espelho para o code-behind reportar falhas do file picker no banner.</summary>
     public void ReportUiError(string message) => SetError(message);
+
+    /// <summary>
+    /// Monta o contexto de lançamento com os overrides da instância sobre as
+    /// preferências globais. Retorna null (já reportando no banner) quando a
+    /// faixa de memória ficaria invertida.
+    /// </summary>
+    internal async Task<InstanceLaunchContext?> BuildLaunchContextAsync(
+        InstanceItem item,
+        string? additionalArguments,
+        CancellationToken cancellationToken = default)
+    {
+        var instanceSettings = _instanceSettingsStore is null
+            ? null
+            : await _instanceSettingsStore.LoadAsync(item.Manifest.InstanceId, cancellationToken);
+
+        var minimum = instanceSettings?.MinMemoryMb ?? MbFromGb(MinRamGb);
+        var maximum = instanceSettings?.MaxMemoryMb ?? MbFromGb(MaxRamGb);
+        if (minimum > maximum)
+        {
+            ReportUiError(
+                $"Memória mínima ({minimum} MB) maior que a máxima ({maximum} MB) da instância '{item.Name}'.");
+            return null;
+        }
+
+        var arguments = instanceSettings?.AdditionalJvmArguments;
+        if (!string.IsNullOrWhiteSpace(additionalArguments))
+        {
+            arguments = string.IsNullOrWhiteSpace(arguments)
+                ? additionalArguments
+                : arguments + " " + additionalArguments;
+        }
+
+        return new InstanceLaunchContext
+        {
+            InstanceId = item.Manifest.InstanceId,
+            InstanceName = item.Manifest.InstanceName,
+            Manifest = item.Manifest,
+            JavaPath = instanceSettings?.JavaExecutablePath
+                ?? SelectedJavaRuntime?.ExecutablePath
+                ?? _settings.JavaExecutableOverride,
+            AdditionalArguments = string.IsNullOrWhiteSpace(arguments) ? null : arguments,
+            MinimumMemoryMb = minimum,
+            MaximumMemoryMb = maximum,
+        };
+    }
 
     [RelayCommand]
     private void OpenLog()

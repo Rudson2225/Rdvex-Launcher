@@ -84,6 +84,34 @@ public sealed class LauncherCoreTests : IDisposable
             .Where(exception => exception.Code == LauncherErrorCode.PlatformUnsupported);
     }
 
+    [Fact]
+    public async Task Core_duplica_renomeia_e_exclui_instancia()
+    {
+        var fileSystem = new SystemFileSystem();
+        var downloads = new FakeDownloadManager(fileSystem);
+        const string url = "https://cdn.test/mods/cool.jar";
+        downloads.Files[url] = "conteudo";
+
+        using var core = CreateCore(downloads);
+
+        var manifest = TestData.Manifest("meu-pack", TestData.RemoteFile(".minecraft/mods/cool.jar", "conteudo", url));
+        await core.InstallAsync(new InstallRequest { Manifest = manifest }, cancellationToken: TestToken);
+
+        var copy = await core.DuplicateInstanceAsync("meu-pack", "Meu Pack 2", TestToken);
+        copy.InstanceId.Should().Be("meu-pack-2");
+        copy.InstanceName.Should().Be("Meu Pack 2");
+
+        var renamed = await core.RenameInstanceAsync(copy.InstanceId, "Outro Nome", TestToken);
+        renamed.InstanceId.Should().Be(copy.InstanceId);
+        renamed.InstanceName.Should().Be("Outro Nome");
+
+        await core.DeleteInstanceAsync(copy.InstanceId, TestToken);
+
+        var remaining = await core.ListInstancesAsync(TestToken);
+        remaining.Should().ContainSingle();
+        remaining[0].InstanceId.Should().Be("meu-pack");
+    }
+
     private LauncherCore CreateCore(IDownloadManager? downloads) =>
         new(
             new LauncherCoreOptions

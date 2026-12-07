@@ -1,0 +1,287 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.EditInstanceWindow"
+    x:DataType="vm:EditInstanceViewModel"
+    Title="Editar instância"
+    Width="500"
+    SizeToContent="Height"
+    CanResize="False"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner"
+    Background="#2B2B2B">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.status-error">
+            <Setter Property="Foreground" Value="{DynamicResource RdvexDangerBrush}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <TextBlock Margin="16,16,16,8"
+                   FontSize="16"
+                   FontWeight="Bold"
+                   Text="Editar instância" />
+
+        <TabControl x:Name="EditorTabs" Grid.Row="1" Margin="16,0,16,0">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="icon" Text="&#xF02FC;" />
+                        <TextBlock Text="Geral" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+
+                <StackPanel Margin="0,12,0,4" Spacing="14">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Nome" />
+                        <TextBox x:Name="NameTextBox" Text="{Binding Name, Mode=TwoWay}" MaxLength="120" />
+                    </StackPanel>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Text="Minecraft" />
+                        <TextBlock Grid.Column="1" Text="Loader" />
+
+                        <ComboBox Grid.Row="1"
+                                  x:Name="MinecraftCombo" ItemsSource="{Binding MinecraftVersionOptions}"
+                                  SelectedIndex="0"
+                                  IsEnabled="False"
+                                  HorizontalAlignment="Stretch" />
+                        <ComboBox Grid.Row="1"
+                                  Grid.Column="1"
+                                  x:Name="LoaderCombo" ItemsSource="{Binding LoaderOptions}"
+                                  SelectedIndex="0"
+                                  IsEnabled="False"
+                                  HorizontalAlignment="Stretch" />
+
+                        <TextBlock Grid.Row="2" Margin="0,8,0,0" Text="Versão do loader" />
+                        <ComboBox Grid.Row="2"
+                                  Grid.Column="1"
+                                  Margin="0,8,0,0"
+                                  x:Name="LoaderVersionCombo" ItemsSource="{Binding LoaderVersionOptions}"
+                                  SelectedIndex="0"
+                                  IsEnabled="False"
+                                  HorizontalAlignment="Stretch" />
+                    </Grid>
+
+                    <TextBlock Classes="muted"
+                               FontSize="12"
+                               Text="Alterar a versão do Minecraft ou o loader exige reinstalar a instância."
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="icon" Text="&#xF018D;" />
+                        <TextBlock Text="JVM" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+
+                <StackPanel Margin="0,12,0,4" Spacing="14">
+                    <Grid ColumnDefinitions="Auto,*,Auto"
+                          RowDefinitions="Auto,Auto"
+                          ColumnSpacing="12"
+                          RowSpacing="10">
+                        <TextBlock Text="Mínimo" VerticalAlignment="Center" />
+                        <Slider Grid.Column="1"
+                                Minimum="512"
+                                Maximum="8192"
+                                TickFrequency="128"
+                                IsSnapToTickEnabled="True"
+                                x:Name="MinRamSlider" Value="{Binding MinRamMb, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="2"
+                                   Classes="muted"
+                                   MinWidth="92"
+                                   Text="{Binding MinRamLabel}"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="1" Text="Máximo" VerticalAlignment="Center" />
+                        <Slider Grid.Row="1"
+                                Grid.Column="1"
+                                Minimum="1024"
+                                Maximum="16384"
+                                TickFrequency="256"
+                                IsSnapToTickEnabled="True"
+                                x:Name="MaxRamSlider" Value="{Binding MaxRamMb, Mode=TwoWay}" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="2"
+                                   Classes="muted"
+                                   MinWidth="92"
+                                   Text="{Binding MaxRamLabel}"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Argumentos da JVM" />
+                        <TextBox x:Name="JvmArgsTextBox" Text="{Binding JvmArgs, Mode=TwoWay}"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 Height="72"
+                                 FontFamily="monospace"
+                                 FontSize="12"
+                                 PlaceholderText="-XX:+UseG1GC ..." />
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Java" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <ComboBox x:Name="JavaComboBox" ItemsSource="{Binding JavaRuntimes}"
+                                      SelectedItem="{Binding SelectedJavaRuntime, Mode=TwoWay}"
+                                      PlaceholderText="Java global (automático)"
+                                      HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:JavaRuntimeItemViewModel">
+                                        <TextBlock Text="{Binding DisplayText}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding DisplayText}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1"
+                                    Classes="secondary"
+                                    x:Name="SelectJavaButton" Content="Selecionar…"
+                                    Command="{Binding SelectJavaCommand}" />
+                        </Grid>
+                        <TextBlock Classes="muted"
+                                   FontSize="12"
+                                   Text="Sem seleção, a instância usa o Java global do launcher."
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="icon" Text="&#xF0431;" />
+                        <TextBlock Text="Mods" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+
+                <Grid Margin="0,12,0,4" RowDefinitions="*,Auto,Auto" RowSpacing="8">
+                    <Border Classes="card" Padding="8" MinHeight="140">
+                        <Grid>
+                            <ListBox x:Name="ModsList" ItemsSource="{Binding Mods}"
+                                     SelectedItem="{Binding SelectedMod, Mode=TwoWay}"
+                                     Background="Transparent"
+                                     MaxHeight="220">
+                                <ListBox.Styles>
+                                    <Style Selector="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    </Style>
+                                </ListBox.Styles>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ModItemViewModel">
+                                        <Grid ColumnDefinitions="*,Auto"
+                                              RowDefinitions="Auto,Auto"
+                                              ColumnSpacing="8"
+                                              ToolTip.Tip="{Binding ManagedToolTip}">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding Name}" />
+                                            <CheckBox Grid.Column="1"
+                                                      Grid.RowSpan="2"
+                                                      IsChecked="{Binding Enabled, Mode=TwoWay}"
+                                                      IsEnabled="{Binding !IsManaged}"
+                                                      VerticalAlignment="Center"
+                                                      ToolTip.Tip="{Binding ManagedToolTip}" />
+
+                                            <StackPanel Grid.Row="1"
+                                                        Orientation="Horizontal"
+                                                        Spacing="8">
+                                                <TextBlock Classes="muted"
+                                                           FontSize="12"
+                                                           Text="{Binding VersionDisplay}"
+                                                           VerticalAlignment="Center" />
+                                                <Border Classes="status-stopped"
+                                                        IsVisible="{Binding IsManaged}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="Gerenciado" />
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Classes="muted"
+                                       IsVisible="{Binding HasNoMods}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Text="Nenhum mod. Adicione mods para esta instância." />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+                        <Button Classes="primary" x:Name="AddModButton" Content="+ Adicionar mod">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <StackPanel Width="300" Spacing="8">
+                                        <TextBlock Classes="card-title" Text="Adicionar mod" />
+                                        <TextBox Text="{Binding NewModUrl, Mode=TwoWay}"
+                                                 PlaceholderText="URL do mod (.jar)" />
+                                        <Button Classes="primary"
+                                                Content="Adicionar"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                IsEnabled="{Binding !IsBusy}"
+                                                Command="{Binding AddModFromUrlCommand}" />
+                                        <Button Classes="secondary"
+                                                Content="Escolher .jar…"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Center"
+                                                IsEnabled="{Binding !IsBusy}"
+                                                Command="{Binding AddModFromFileCommand}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+
+                        <Button Classes="secondary"
+                                x:Name="RemoveModButton" Content="Remover"
+                                Command="{Binding RemoveModCommand}"
+                                ToolTip.Tip="Mods gerenciados pelo modpack não podem ser removidos." />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="2"
+                               Classes="muted"
+                               FontSize="12"
+                               Text="Desabilitar apenas renomeia o arquivo para .jar.disabled; nada é apagado."
+                               TextWrapping="Wrap" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Grid Grid.Row="2"
+              ColumnDefinitions="*,Auto"
+              ColumnSpacing="12"
+              Margin="16,8,16,16">
+            <TextBlock x:Name="StatusText" Text="{Binding StatusMessage}"
+                       Classes.muted="{Binding !HasError}"
+                       Classes.status-error="{Binding HasError}"
+                       FontSize="12"
+                       VerticalAlignment="Center"
+                       TextWrapping="Wrap" />
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Classes="secondary"
+                        Width="100"
+                        x:Name="CancelButton" Content="Cancelar"
+                        Command="{Binding CancelCommand}" />
+                <Button Classes="primary"
+                        Width="100"
+                        x:Name="SaveButton" Content="Salvar"
+                        IsEnabled="{Binding !IsBusy}"
+                        Command="{Binding SaveCommand}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

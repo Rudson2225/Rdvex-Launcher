@@ -18,36 +18,23 @@ Cross-platform Minecraft modpack launcher.
 
 ## Interface
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/screenshot-instances.png" width="100%" alt="Aba Instâncias">
-      <br><sub>Instâncias</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshot-downloads.png" width="100%" alt="Aba Downloads">
-      <br><sub>Downloads</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/screenshot-java.png" width="100%" alt="Aba Java">
-      <br><sub>Java</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshot-settings.png" width="100%" alt="Aba Configurações">
-      <br><sub>Configurações</sub>
-    </td>
-  </tr>
-</table>
+<img src="docs/screenshot.png" width="100%" alt="Rdvex Launcher com o layout Prism">
 
-Tema dark fixo, com destaque roxo nas ações e verde para jogar.
+O layout Prism concentra a tela inicial em uma única página:
+
+- **Toolbar** de 44 px com menu, adicionar modpack, configurações, conta e a marca RDVEX.
+- **Notícias** do Modrinth e **servidores** curados com status, jogadores, versão e ping.
+- **Instâncias** em cards de 120×140; a instância selecionada libera a **widebar** lateral de 80 px com Jogar, Parar, Editar, Copiar, Abrir e Excluir.
+- **Barra de status** de 28 px com instância selecionada, Java e versão.
+- **Configurações** em modal, com memória, runtime de Java e diretório de dados.
+
+Tema dark fixo com destaque verde.
 
 ## Architecture
 
 - .NET 10, Avalonia UI
 - DI + adapters por plataforma (Linux/Windows/macOS)
-- 630 tests, CI verde (3 SOs + VM test)
+- 720 tests, CI verde (3 SOs + VM test)
 
 ## Run
 

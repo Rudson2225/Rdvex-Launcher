@@ -2,18 +2,146 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    xmlns:views="using:Rdvex.Launcher.Desktop.Views"
     xmlns:tabs="using:Rdvex.Launcher.Desktop.Views.Tabs"
     x:Class="Rdvex.Launcher.Desktop.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
     Title="Rdvex Launcher"
     Icon="avares://Rdvex.Launcher.Desktop/Assets/icon.png"
-    Width="1100" Height="760"
+    Width="1100" Height="700"
     MinWidth="900" MinHeight="600"
+    Background="#2B2B2B"
     WindowStartupLocation="CenterScreen">
 
+    <Window.Resources>
+        <tabs:CountToBoolConverter x:Key="CountToBoolConverter" />
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="TextBlock.logo">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="LetterSpacing" Value="3" />
+            <Setter Property="Foreground" Value="{DynamicResource RdvexAccentBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Bolinha de status: cinza (parada), verde (rodando) e vermelha (com problema). -->
+        <Style Selector="Ellipse.status-dot">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Fill" Value="{DynamicResource RdvexMutedTextBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Ellipse.status-dot.running">
+            <Setter Property="Fill" Value="{DynamicResource RdvexSuccessBrush}" />
+        </Style>
+        <Style Selector="Ellipse.status-dot.error">
+            <Setter Property="Fill" Value="{DynamicResource RdvexDangerBrush}" />
+        </Style>
+
+        <!-- O card já desenha o próprio visual; o ListBoxItem só posiciona. -->
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,10,10" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBoxItem:selected Border.instance-card">
+            <Setter Property="BorderBrush" Value="{DynamicResource RdvexAccentBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+
+        <Style Selector="Button.widebar.danger TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource RdvexDangerBrush}" />
+        </Style>
+    </Window.Styles>
+
     <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <!-- Toolbar 44px: menu/add/config/conta à esquerda, marca ao centro, versão à direita. -->
+        <Border Grid.Row="0" Classes="toolbar" Height="44" Padding="4,0">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Classes="toolbar" ToolTip.Tip="Menu">
+                        <TextBlock Classes="icon" Text="&#xF035C;" />
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <StackPanel Width="190" Spacing="2">
+                                    <Button Classes="menu-item"
+                                            Content="Downloads"
+                                            Click="OnDownloadsClick" />
+                                    <Button Classes="menu-item"
+                                            Content="Java"
+                                            Click="OnJavaClick" />
+                                    <Border Height="1"
+                                            Margin="4,4"
+                                            Background="{DynamicResource RdvexBorderBrush}" />
+                                    <Button Classes="menu-item"
+                                            Content="Sair"
+                                            Click="OnExitClick" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <Button Classes="toolbar" ToolTip.Tip="Adicionar modpack">
+                        <TextBlock Classes="icon" Text="&#xF0415;" />
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <StackPanel Width="300" Spacing="8">
+                                    <TextBlock Classes="card-title" Text="Adicionar modpack" />
+                                    <TextBox Text="{Binding ManifestUrl, Mode=TwoWay}"
+                                             PlaceholderText="URL do manifest" />
+                                    <Button Classes="primary"
+                                            Content="Importar"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Center"
+                                            Command="{Binding AddManifestFromUrlCommand}" />
+                                    <Button Classes="secondary"
+                                            Content="Importar .mrpack…"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Center"
+                                            Click="OnImportMrpackClick" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <Button Classes="toolbar"
+                            ToolTip.Tip="Configurações"
+                            Click="OnSettingsClick">
+                        <TextBlock Classes="icon" Text="&#xF0493;" />
+                    </Button>
+
+                    <Button Classes="toolbar"
+                            ToolTip.Tip="Conta (em breve)"
+                            IsEnabled="False">
+                        <TextBlock Classes="icon" Text="&#xF0004;" />
+                    </Button>
+                </StackPanel>
+
+                <TextBlock Grid.Column="1" Classes="logo" Text="RDVEX" />
+
+                <TextBlock Grid.Column="2"
+                           Classes="muted"
+                           FontSize="11"
+                           Text="{Binding AppVersionText}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
+            </Grid>
+        </Border>
+
         <!-- Banner de erro: altura limitada + wrap para nunca expulsar o conteúdo da janela. -->
-        <Border Grid.Row="0"
+        <Border Grid.Row="1"
                 IsVisible="{Binding HasError}"
                 Background="#26EF4444"
                 BorderBrush="{DynamicResource RdvexDangerBrush}"
@@ -37,80 +165,259 @@
             </Grid>
         </Border>
 
-        <!-- Menu superior -->
-        <Menu Grid.Row="1" Background="Transparent" Padding="10,4">
-            <MenuItem Header="_Arquivo">
-                <MenuItem Header="_Sair" Click="OnExitClick" />
-            </MenuItem>
-            <MenuItem Header="Atualizar instâncias" Command="{Binding ReloadInstancesCommand}" />
-        </Menu>
+        <!-- Conteúdo: painéis + instâncias à esquerda; ações contextuais à direita. -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,80">
+            <ScrollViewer Grid.Column="0"
+                          Margin="0,0,8,0"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="24,18" Spacing="18">
+                    <views:NewsPanel />
+                    <views:ServersPanel />
 
-        <!-- Conteúdo principal: uma aba por área funcional. -->
-        <TabControl Grid.Row="2" SelectedIndex="0">
-            <TabItem>
-                <TabItem.Header>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Classes="tab-icon" Text="📦" />
-                        <TextBlock Text="Instâncias" VerticalAlignment="Center" />
-                    </StackPanel>
-                </TabItem.Header>
-                <tabs:InstancesTabView />
-            </TabItem>
-            <TabItem>
-                <TabItem.Header>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Classes="tab-icon" Text="⬇️" />
-                        <TextBlock Text="Downloads" VerticalAlignment="Center" />
-                    </StackPanel>
-                </TabItem.Header>
-                <tabs:DownloadsTabView />
-            </TabItem>
-            <TabItem>
-                <TabItem.Header>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Classes="tab-icon" Text="☕" />
-                        <TextBlock Text="Java" VerticalAlignment="Center" />
-                    </StackPanel>
-                </TabItem.Header>
-                <tabs:JavaTabView />
-            </TabItem>
-            <TabItem>
-                <TabItem.Header>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Classes="tab-icon" Text="⚙️" />
-                        <TextBlock Text="Configurações" VerticalAlignment="Center" />
-                    </StackPanel>
-                </TabItem.Header>
-                <tabs:SettingsTabView />
-            </TabItem>
-        </TabControl>
+                    <StackPanel Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Classes="section-title" Text="Suas instâncias" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="muted"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding Instances.Count, StringFormat='{}{0} instância(s)'}" />
+                        </Grid>
 
-        <!-- Barra de status inferior -->
+                        <Grid>
+                            <ListBox ItemsSource="{Binding Instances}"
+                                     SelectedItem="{Binding SelectedInstance}"
+                                     Background="Transparent"
+                                     BorderThickness="0"
+                                     Padding="0"
+                                     IsVisible="{Binding Instances.Count, Converter={StaticResource CountToBoolConverter}}">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:InstanceItem">
+                                        <Border Classes="instance-card"
+                                                Padding="6"
+                                                ToolTip.Tip="{Binding Name}">
+                                            <StackPanel Spacing="2">
+                                                <!-- Placeholder: capa ainda não faz parte do manifest. -->
+                                                <Border Width="64"
+                                                        Height="64"
+                                                        HorizontalAlignment="Left"
+                                                        CornerRadius="3"
+                                                        Background="{DynamicResource RdvexSurfaceHoverBrush}">
+                                                    <TextBlock Classes="icon"
+                                                               Text="&#xF03D7;"
+                                                               FontSize="30"
+                                                               Foreground="{DynamicResource RdvexMutedTextBrush}"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" />
+                                                </Border>
+
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Height="28"
+                                                           TextWrapping="Wrap"
+                                                           MaxLines="2"
+                                                           TextTrimming="CharacterEllipsis" />
+
+                                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="3" Height="14">
+                                                    <TextBlock Classes="muted"
+                                                               FontSize="11"
+                                                               VerticalAlignment="Center"
+                                                               Text="{Binding MinecraftVersion, StringFormat='MC {0}'}" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Classes="muted"
+                                                               FontSize="11"
+                                                               VerticalAlignment="Center"
+                                                               Text="{Binding Loader}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="4"
+                                                            Height="14"
+                                                            VerticalAlignment="Center">
+                                                    <Ellipse Classes="status-dot"
+                                                             Classes.running="{Binding IsRunning}"
+                                                             Classes.error="{Binding IsUnhealthy}" />
+                                                    <TextBlock Text="Rodando"
+                                                               IsVisible="{Binding IsRunning}"
+                                                               FontSize="11"
+                                                               Foreground="{DynamicResource RdvexSuccessBrush}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Text="Parado"
+                                                               IsVisible="{Binding !IsRunning}"
+                                                               Classes="muted"
+                                                               FontSize="11"
+                                                               VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <StackPanel IsVisible="{Binding Instances.Count, Converter={StaticResource CountToBoolConverter}, ConverterParameter=invert}"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        MaxWidth="380"
+                                        Margin="0,16"
+                                        Spacing="6">
+                                <TextBlock Text="Nenhuma instância. Adicione um modpack para começar."
+                                           FontSize="14"
+                                           FontWeight="SemiBold"
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                                <TextBlock Classes="muted"
+                                           Text="Use o botão + na toolbar para importar uma URL ou um arquivo .mrpack."
+                                           TextAlignment="Center"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- WideBar: ações da instância selecionada. -->
+            <Border Grid.Column="1"
+                    Classes="widebar"
+                    BorderThickness="1,0,0,0"
+                    IsVisible="{Binding HasSelection}">
+                <StackPanel Spacing="2" Margin="0,0,0,8">
+                    <Button Classes="widebar"
+                            ToolTip.Tip="Jogar"
+                            Command="{Binding LaunchInstanceCommand}"
+                            CommandParameter="{Binding SelectedInstance}">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF040A;"
+                                       FontSize="22"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Jogar" FontSize="10" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="widebar"
+                            ToolTip.Tip="Parar"
+                            Command="{Binding StopInstanceCommand}"
+                            CommandParameter="{Binding SelectedInstance}">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF04DB;"
+                                       FontSize="22"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Parar" FontSize="10" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="widebar"
+                            ToolTip.Tip="Editar"
+                            IsEnabled="{Binding !IsOperationRunning}"
+                            Click="OnEditClick">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF03EB;"
+                                       FontSize="22"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Editar" FontSize="10" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="widebar"
+                            ToolTip.Tip="Copiar"
+                            IsEnabled="{Binding !IsOperationRunning}"
+                            Click="OnCopyClick">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF018F;"
+                                       FontSize="22"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Copiar" FontSize="10" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="widebar"
+                            ToolTip.Tip="Abrir pasta"
+                            Command="{Binding OpenInstanceFolderCommand}"
+                            CommandParameter="{Binding SelectedInstance}">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF0770;"
+                                       FontSize="22"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Abrir" FontSize="10" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="widebar danger"
+                            ToolTip.Tip="Excluir"
+                            IsEnabled="{Binding !IsOperationRunning}"
+                            Click="OnDeleteClick">
+                        <StackPanel Spacing="2" HorizontalAlignment="Center">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF01B4;"
+                                       FontSize="22"
+                                       HorizontalAlignment="Center" />
+                            <TextBlock Text="Excluir" FontSize="10" HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Barra de status 28px. -->
         <Border Grid.Row="3"
+                Height="28"
                 Background="{DynamicResource RdvexSurfaceBrush}"
                 BorderBrush="{DynamicResource RdvexBorderBrush}"
                 BorderThickness="0,1,0,0"
-                Padding="10,4">
+                Padding="12,0">
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Text="{Binding OperationStatus}"
-                           Classes="muted"
-                           FontSize="12"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis"
-                           ToolTip.Tip="{Binding OperationStatus}" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="12,0,0,0">
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8"
+                            VerticalAlignment="Center">
+                    <TextBlock Classes="status-bar"
+                               Text="{Binding SelectedInstanceName}"
+                               MaxWidth="260"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding SelectedInstanceName}" />
+                    <Border Width="1"
+                            Height="12"
+                            Background="{DynamicResource RdvexBorderBrush}" />
+                    <TextBlock Classes="status-bar"
+                               Text="{Binding JavaStatusText}"
+                               MaxWidth="340"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding JavaStatusText}" />
+                    <Border Width="1"
+                            Height="12"
+                            Background="{DynamicResource RdvexBorderBrush}" />
+                    <TextBlock Classes="status-bar" Text="{Binding AppVersionText}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="12"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center">
                     <TextBlock Text="{Binding InstallStatus}"
                                IsVisible="{Binding IsInstalling}"
-                               Classes="muted"
-                               FontSize="12"
-                               MaxWidth="320"
+                               Classes="status-bar"
+                               MaxWidth="260"
                                TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center" />
+                               ToolTip.Tip="{Binding InstallStatus}" />
                     <TextBlock Text="Lançando..."
                                IsVisible="{Binding IsLaunching}"
-                               Classes="muted"
-                               FontSize="12"
-                               VerticalAlignment="Center" />
+                               Classes="status-bar" />
+                    <TextBlock Text="{Binding OperationStatus}"
+                               Classes="status-bar"
+                               MaxWidth="220"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding OperationStatus}" />
                 </StackPanel>
             </Grid>
         </Border>

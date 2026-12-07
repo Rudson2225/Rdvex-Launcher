@@ -1,0 +1,15 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:tabs="using:Rdvex.Launcher.Desktop.Views.Tabs"
+    x:Class="Rdvex.Launcher.Desktop.Views.DownloadsWindow"
+    Title="Downloads"
+    Width="600"
+    Height="520"
+    CanResize="False"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner"
+    Background="#2B2B2B">
+
+    <tabs:DownloadsTabView />
+</Window>
