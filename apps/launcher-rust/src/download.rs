@@ -1,6 +1,6 @@
 use std::fs::{self, File};
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
@@ -10,7 +10,7 @@ use anyhow::{bail, Context, Result};
 pub struct DownloadOptions {
     /// Maximum allowed file size in bytes. Default: 512 MB.
     pub max_bytes: u64,
-    /// Timeout for the download in seconds. Default: 60s.
+    /// Timeout for the download in seconds. Default: 300s.
     pub timeout: Duration,
 }
 
@@ -18,7 +18,7 @@ impl Default for DownloadOptions {
     fn default() -> Self {
         Self {
             max_bytes: 512 * 1024 * 1024, // 512 MB
-            timeout: Duration::from_secs(60),
+            timeout: Duration::from_secs(300),
         }
     }
 }
@@ -32,10 +32,22 @@ impl DownloadOptions {
 
 /// Downloads a file from `url` to `destination`, using `options` for limits and timeout.
 ///
-/// The body is written to a sibling `<destination>.part` file, which is only
-/// renamed over `destination` after the download completed. The `.part` file
-/// is removed on every error path. Returns the number of bytes written.
+/// The body is written to a unique sibling `<destination>.<pid>.<nanos>.part`
+/// file, which is only renamed over `destination` after the download completed.
+/// The `.part` file is removed on every error path. Returns the number of bytes
+/// written.
 pub fn download_to_file(url: &str, destination: &Path, options: &DownloadOptions) -> Result<u64> {
+    // Reject `..` before touching the filesystem.
+    if destination
+        .components()
+        .any(|component| matches!(component, Component::ParentDir))
+    {
+        bail!(
+            "Invalid destination {}: contains a `..` component",
+            destination.display()
+        );
+    }
+
     // Validate scheme: only http/https allowed
     let scheme = extract_scheme(url);
     if scheme != "http" && scheme != "https" {
@@ -59,11 +71,26 @@ pub fn download_to_file(url: &str, destination: &Path, options: &DownloadOptions
     result
 }
 
-/// Sibling `.part` path used while downloading.
+/// Unique sibling `.part` path used while downloading.
+///
+/// The pid + nanos suffix keeps concurrent processes from writing the same
+/// temp file.
 fn part_path(destination: &Path) -> PathBuf {
-    let mut part = destination.as_os_str().to_os_string();
-    part.push(".part");
-    PathBuf::from(part)
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or(0);
+    with_suffix(
+        destination,
+        &format!(".{}.{nanos}.part", std::process::id()),
+    )
+}
+
+/// Appends `suffix` to the full path (so the result stays in the same directory).
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut suffixed = path.as_os_str().to_os_string();
+    suffixed.push(suffix);
+    PathBuf::from(suffixed)
 }
 
 fn download_to_part(
@@ -125,17 +152,17 @@ fn download_to_part(
 
     file.flush()
         .with_context(|| format!("Failed to flush temp file {}", part.display()))?;
+    file.sync_all()
+        .with_context(|| format!("Failed to sync temp file {}", part.display()))?;
     drop(file);
 
     replace_file(part, destination)?;
-    // Rename already moved the .part file; keep the guarantee that none is left.
-    let _ = fs::remove_file(part);
 
     Ok(total)
 }
 
 /// Moves the completed `.part` file over `destination`.
-#[cfg(not(windows))]
+#[cfg(unix)]
 fn replace_file(part: &Path, destination: &Path) -> Result<()> {
     // On Unix, rename atomically replaces an existing destination.
     fs::rename(part, destination).with_context(|| {
@@ -149,18 +176,45 @@ fn replace_file(part: &Path, destination: &Path) -> Result<()> {
 
 #[cfg(windows)]
 fn replace_file(part: &Path, destination: &Path) -> Result<()> {
-    // Windows rename fails when the destination exists, so remove it first.
-    if destination.exists() {
-        fs::remove_file(destination)
-            .with_context(|| format!("Failed to remove {}", destination.display()))?;
+    let backup = with_suffix(destination, ".bak");
+    let had_destination = destination.exists();
+    if had_destination {
+        // A stale backup from an interrupted run would block the rename.
+        let _ = fs::remove_file(&backup);
+        fs::rename(destination, &backup).with_context(|| {
+            format!(
+                "Failed to move {} to {}",
+                destination.display(),
+                backup.display()
+            )
+        })?;
     }
-    fs::rename(part, destination).with_context(|| {
-        format!(
-            "Failed to rename {} to {}",
-            part.display(),
-            destination.display()
-        )
-    })
+
+    if let Err(error) = fs::rename(part, destination) {
+        if had_destination {
+            fs::rename(&backup, destination).with_context(|| {
+                format!(
+                    "Failed to rename {} to {}; also failed to restore {}",
+                    part.display(),
+                    destination.display(),
+                    backup.display()
+                )
+            })?;
+        }
+        return Err(error).with_context(|| {
+            format!(
+                "Failed to rename {} to {}",
+                part.display(),
+                destination.display()
+            )
+        });
+    }
+
+    if had_destination {
+        fs::remove_file(&backup)
+            .with_context(|| format!("Failed to remove backup {}", backup.display()))?;
+    }
+    Ok(())
 }
 
 /// Extracts the scheme from a URL (e.g., "http", "https", "ftp").
@@ -177,16 +231,16 @@ fn extract_scheme(url: &str) -> &'static str {
     }
 }
 
-/// Computes the SHA-256 hash of a file.
+/// Computes the SHA-256 hash of a file, streaming it in 64 KiB chunks.
 pub fn sha256_file(path: &Path) -> Result<String> {
     use sha2::{Digest, Sha256};
-    let content = std::fs::read(path).map_err(|e| {
-        anyhow::anyhow!("Failed to read file {} for SHA-256: {}", path.display(), e)
-    })?;
+    let file = File::open(path)
+        .with_context(|| format!("Failed to open file {} for SHA-256", path.display()))?;
+    let mut reader = std::io::BufReader::with_capacity(64 * 1024, file);
     let mut hasher = Sha256::new();
-    hasher.update(content);
-    let result = hasher.finalize();
-    Ok(hex::encode(result))
+    std::io::copy(&mut reader, &mut hasher)
+        .with_context(|| format!("Failed to read file {} for SHA-256", path.display()))?;
+    Ok(hex::encode(hasher.finalize()))
 }
 
 /// Verifies the SHA-256 hash of a file against an expected value (case-insensitive).
@@ -197,10 +251,10 @@ pub fn verify_sha256(path: &Path, expected: &str) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-    use super::{download_to_file, part_path, sha256_file, verify_sha256, DownloadOptions};
+    use super::{download_to_file, sha256_file, verify_sha256, DownloadOptions};
     use std::io::{Read, Write};
     use std::net::TcpListener;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::thread;
     use std::time::Duration;
 
@@ -252,6 +306,47 @@ mod tests {
         DownloadOptions::new(max_bytes, Duration::from_secs(5))
     }
 
+    /// Asserts that `destination`'s directory holds no leftover `.part` files.
+    fn assert_no_part_files(destination: &Path) {
+        let dir = destination.parent().unwrap();
+        let leftovers: Vec<PathBuf> = std::fs::read_dir(dir)
+            .unwrap()
+            .filter_map(|entry| {
+                let path = entry.ok()?.path();
+                path.file_name()?
+                    .to_string_lossy()
+                    .ends_with(".part")
+                    .then_some(path)
+            })
+            .collect();
+        assert!(leftovers.is_empty(), "leftover temp files: {leftovers:?}");
+    }
+
+    #[test]
+    fn download_options_default_limits() {
+        let options = DownloadOptions::default();
+        assert_eq!(options.max_bytes, 512 * 1024 * 1024);
+        assert_eq!(options.timeout, Duration::from_secs(300));
+    }
+
+    #[test]
+    fn download_rejects_destination_with_parent_dir_component() {
+        let root = unique_dir("parent-dir");
+        let destination = root.join("sub").join("..").join("artifact.bin");
+
+        let error = download_to_file(
+            "http://127.0.0.1:1/file",
+            &destination,
+            &options_with_limit(1024),
+        )
+        .unwrap_err()
+        .to_string();
+
+        assert!(error.contains("`..`"), "unexpected error: {error}");
+        // Validation happens before create_dir_all.
+        assert!(!root.join("sub").exists());
+    }
+
     #[test]
     fn download_writes_exact_bytes() {
         let body = b"rdvex download body \x00\xff";
@@ -263,7 +358,7 @@ mod tests {
 
         assert_eq!(written, body.len() as u64);
         assert_eq!(std::fs::read(&destination).unwrap(), body);
-        assert!(!part_path(&destination).exists());
+        assert_no_part_files(&destination);
         server.join().unwrap();
     }
 
@@ -278,7 +373,7 @@ mod tests {
         download_to_file(&url, &destination, &options_with_limit(1024)).unwrap();
 
         assert_eq!(std::fs::read(&destination).unwrap(), body);
-        assert!(!part_path(&destination).exists());
+        assert_no_part_files(&destination);
         server.join().unwrap();
     }
 
@@ -292,7 +387,7 @@ mod tests {
 
         assert!(result.is_err());
         assert!(!destination.exists());
-        assert!(!part_path(&destination).exists());
+        assert_no_part_files(&destination);
         server.join().unwrap();
     }
 
@@ -308,7 +403,7 @@ mod tests {
 
         assert!(result.is_err());
         assert!(!destination.exists());
-        assert!(!part_path(&destination).exists());
+        assert_no_part_files(&destination);
         server.join().unwrap();
     }
 
@@ -322,7 +417,7 @@ mod tests {
 
         assert!(result.is_err());
         assert!(!destination.exists());
-        assert!(!part_path(&destination).exists());
+        assert_no_part_files(&destination);
         server.join().unwrap();
     }
 
