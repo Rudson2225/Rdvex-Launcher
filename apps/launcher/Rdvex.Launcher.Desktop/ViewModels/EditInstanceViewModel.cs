@@ -26,6 +26,21 @@ public partial class EditInstanceViewModel : ObservableObject
     public const int MaximumRamMb = 8192;
     public const int MinimumMaxRamMb = 1024;
     public const int MaximumMaxRamMb = 16384;
+    internal static (int Min, int Max) ClampBounds(int min, int max)
+    {
+        const int minFloor = MinimumRamMb;
+        const int maxCeiling = MaximumMaxRamMb;
+
+        min = Math.Max(minFloor, Math.Min(min, maxCeiling));
+        max = Math.Max(minFloor, Math.Min(max, maxCeiling));
+
+        if (min > max)
+        {
+            (min, max) = (max, min);
+        }
+
+        return (min, max);
+    }
     public const int MaxNameLength = 120;
 
     private readonly InstanceItem _instance;
