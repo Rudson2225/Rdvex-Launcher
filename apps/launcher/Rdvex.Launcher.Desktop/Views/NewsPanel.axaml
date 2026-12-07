@@ -1,21 +1,78 @@
 <UserControl
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    x:Class="Rdvex.Launcher.Desktop.Views.NewsPanel">
+    xmlns:vm="using:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.NewsPanel"
+    x:DataType="vm:MainWindowViewModel">
 
     <StackPanel Spacing="8">
-        <TextBlock Classes="section-title" Text="Notícias" />
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBlock Classes="section-title" Text="Notícias" VerticalAlignment="Center" />
+            <Button Grid.Column="1"
+                    Classes="ghost"
+                    Content="Atualizar"
+                    Command="{Binding RefreshNewsCommand}" />
+            <Button Grid.Column="2"
+                    Classes="ghost"
+                    Content="Ver mais"
+                    IsVisible="{Binding HasMoreNews}"
+                    Command="{Binding ShowMoreNewsCommand}" />
+        </Grid>
 
-        <!-- Stub: sem fonte de notícias nesta rodada. -->
-        <Border Classes="card" Padding="14,12">
-            <StackPanel Spacing="4">
-                <TextBlock Text="Nenhuma notícia por enquanto."
-                           FontWeight="SemiBold" />
-                <TextBlock Classes="muted"
-                           FontSize="12"
-                           Text="As novidades da comunidade aparecerão aqui."
-                           TextWrapping="Wrap" />
+        <TextBlock Classes="muted"
+                   FontSize="12"
+                   Text="Carregando notícias..."
+                   IsVisible="{Binding IsNewsLoading}" />
+
+        <Border Classes="card" Padding="14,12" IsVisible="{Binding HasNewsError}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{Binding NewsError}" TextWrapping="Wrap" />
+                <Button Classes="ghost" Content="Tentar novamente" Command="{Binding RefreshNewsCommand}" HorizontalAlignment="Left" />
             </StackPanel>
         </Border>
+
+        <ItemsControl ItemsSource="{Binding News}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:NewsItemViewModel">
+                    <Button Classes="ghost"
+                            Padding="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Click="OnNewsItemClick"
+                            Tag="{Binding}">
+                        <Border Classes="card" Padding="14,12">
+                            <StackPanel Spacing="4">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="{Binding Title}"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               MaxLines="2"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1"
+                                               Classes="muted"
+                                               FontSize="11"
+                                               Text="{Binding DateText}" />
+                                </Grid>
+                                <TextBlock Classes="muted"
+                                           FontSize="11"
+                                           Text="{Binding SourceText}" />
+                                <TextBlock Classes="muted"
+                                           FontSize="12"
+                                           Text="{Binding Summary}"
+                                           TextWrapping="Wrap"
+                                           MaxLines="2"
+                                           TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                            </StackPanel>
+                        </Border>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </StackPanel>
 </UserControl>

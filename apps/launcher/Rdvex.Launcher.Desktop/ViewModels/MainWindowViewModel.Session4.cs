@@ -9,6 +9,8 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rdvex.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Abstractions.News;
+using Rdvex.Launcher.Core.Abstractions.Servers;
 using Rdvex.Launcher.Core.Abstractions.Settings;
 using Rdvex.Launcher.Core.Api;
 using Rdvex.Launcher.Core.Application.Instances;
@@ -55,7 +57,9 @@ public partial class MainWindowViewModel : IDisposable
         FileLauncherLog log,
         HttpClient? httpClient = null,
         ILauncherSettingsStore? settingsStore = null,
-        IPlatform? platform = null)
+        IPlatform? platform = null,
+        INewsService? newsService = null,
+        IServerDirectoryService? serverDirectoryService = null)
     {
         _core = core;
         _events = events;
@@ -63,6 +67,8 @@ public partial class MainWindowViewModel : IDisposable
         _log = log;
         _ownsHttpClient = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        _newsService = newsService;
+        _serverDirectoryService = serverDirectoryService;
         InitializeSettings(settingsStore, platform);
         _eventSubscription = _events.Subscribe(OnCoreEvent);
     }
@@ -118,6 +124,7 @@ public partial class MainWindowViewModel : IDisposable
             await ReloadInstancesAsync();
             await LoadJavaAsync();
             await RefreshRuntimeStatusesAsync();
+            _ = LoadSession7PanelsAsync();
 
             _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
             _statusTimer.Tick += OnStatusTimerTick;

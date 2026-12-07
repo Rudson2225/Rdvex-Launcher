@@ -5,15 +5,21 @@ using Microsoft.Extensions.Logging;
 using Rdvex.Launcher.Core.Abstractions;
 using Rdvex.Launcher.Core.Abstractions.Accounts;
 using Rdvex.Launcher.Core.Abstractions.Api;
+using Rdvex.Launcher.Core.Abstractions.News;
+using Rdvex.Launcher.Core.Abstractions.Servers;
 using Rdvex.Launcher.Core.Abstractions.Settings;
 using Rdvex.Launcher.Core.Api;
 using Rdvex.Launcher.Core.Application.Manifests;
+using Rdvex.Launcher.Core.Domain.Events;
 using Rdvex.Launcher.Core.Infrastructure.Downloads;
 using Rdvex.Launcher.Core.Infrastructure.Events;
 using Rdvex.Launcher.Core.Infrastructure.FileSystem;
 using Rdvex.Launcher.Core.Infrastructure.Hashing;
+using Rdvex.Launcher.Core.Infrastructure.Http;
 using Rdvex.Launcher.Core.Infrastructure.Logging;
+using Rdvex.Launcher.Core.Infrastructure.News;
 using Rdvex.Launcher.Core.Infrastructure.Paths;
+using Rdvex.Launcher.Core.Infrastructure.Servers;
 using Rdvex.Launcher.Core.Infrastructure.Settings;
 using Rdvex.Launcher.Desktop.Platform;
 using Rdvex.Launcher.Desktop.Platform.Linux;
@@ -60,12 +66,18 @@ internal static class LauncherServices
         var baseUrlFromEnv = Environment.GetEnvironmentVariable("RDVEX_API_URL");
         var baseUrl = string.IsNullOrEmpty(baseUrlFromEnv) ? baseUrlFromConfig : baseUrlFromEnv;
         var apiOptions = new HttpLauncherApiOptions { BaseUrl = new Uri(baseUrl!) };
-        var httpClient = CreateHttpClient();
-        services.AddSingleton<ILauncherApi>(sp => new HttpLauncherApi(httpClient, apiOptions, sp.GetRequiredService<ILauncherLog>()));
+        var apiHttpClient = CreateHttpClient();
+        services.AddSingleton<ILauncherApi>(sp => new HttpLauncherApi(apiHttpClient, apiOptions, sp.GetRequiredService<ILauncherLog>()));
 
         // Core services
         services.AddSingleton<ManifestService>();
         services.AddSingleton<ILauncherEventBus, LauncherEventBus>();
+
+        // News/servers (Sessão 7): HTTP próprio com descompressão.
+        services.AddSingleton<HttpClient>(_ => LauncherHttpClient.Create());
+        services.AddSingleton<ITcpPinger, TcpPinger>();
+        services.AddSingleton<INewsService, ModrinthNewsService>();
+        services.AddSingleton<IServerDirectoryService, McsrvstatServerDirectoryService>();
 
         // Preferencias em ApplicationData fixo: nao depende de IPathProvider, entao
         // o override de diretorio pode alimentar a fabrica abaixo sem ciclo.
@@ -89,7 +101,7 @@ internal static class LauncherServices
                 sp.GetRequiredService<IHashVerifier>(),
                 sp.GetRequiredService<ILauncherLog>());
             return new HttpDownloadManager(
-                httpClient,
+                apiHttpClient,
                 sp.GetRequiredService<IFileSystem>(),
                 sp.GetRequiredService<IHashVerifier>(),
                 cache,
