@@ -1,4 +1,4 @@
-<Window
+<Window x:FieldModifier="public"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
