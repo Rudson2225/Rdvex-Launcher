@@ -84,17 +84,27 @@ impl JavaRuntime {
         )
     }
 
-    /// Extracts the version from `openjdk version "25.0.5.1" ...`.
+    /// Extracts the version from the first line containing `version "` so
+    /// `java version "1.8.0_392"` and `openjdk version "21.0.1"` both parse.
     fn extract_version_from(raw: &str) -> String {
-        if let Some((_, after_quote)) = raw.split_once('"') {
-            if let Some((version, _)) = after_quote.split_once('"') {
-                if !version.is_empty() {
-                    return version.to_string();
-                }
+        for line in raw.lines() {
+            if line.trim_start().starts_with("Picked up") {
+                continue; // JAVA_TOOL_OPTIONS noise, never the runtime version
+            }
+            let Some((_, after)) = line.split_once("version \"") else {
+                continue;
+            };
+            let Some((version, _)) = after.split_once('"') else {
+                continue;
+            };
+            if !version.is_empty() {
+                return version.to_string();
             }
         }
 
-        raw.split_whitespace()
+        raw.lines()
+            .filter(|line| !line.trim_start().starts_with("Picked up"))
+            .flat_map(|line| line.split_whitespace())
             .find(|token| token.starts_with(|c: char| c.is_ascii_digit()))
             .unwrap_or("unknown")
             .to_string()
@@ -115,12 +125,69 @@ impl JavaRuntime {
     /// Detect vendor from the raw `java -version` output.
     fn detect_vendor_from(raw: &str) -> String {
         let lower = raw.to_lowercase();
-        if lower.contains("openjdk") {
-            "openjdk".to_string()
-        } else if lower.contains("msjvm") {
-            "msjvm".to_string()
-        } else {
-            "unknown".to_string()
+        for (marker, vendor) in [
+            ("temurin", "temurin"),
+            ("corretto", "corretto"),
+            ("graalvm", "graalvm"),
+            ("msjvm", "msjvm"),
+            ("openjdk", "openjdk"),
+            ("java version", "oracle"),
+        ] {
+            if lower.contains(marker) {
+                return vendor.to_string();
+            }
         }
+        "unknown".to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_modern_openjdk_version() {
+        let raw = "openjdk version \"21.0.1\" 2023-10-17 LTS\n\
+                   OpenJDK Runtime Environment (build 21.0.1+12-LTS)";
+        assert_eq!(JavaRuntime::extract_version_from(raw), "21.0.1");
+        assert_eq!(JavaRuntime::extract_major_version_from("21.0.1"), 21);
+        assert_eq!(JavaRuntime::detect_vendor_from(raw), "openjdk");
+    }
+
+    #[test]
+    fn parses_legacy_java8_version() {
+        let raw = "java version \"1.8.0_392\"\n\
+                   Java(TM) SE Runtime Environment (build 1.8.0_392-b08)";
+        assert_eq!(JavaRuntime::extract_version_from(raw), "1.8.0_392");
+        assert_eq!(JavaRuntime::extract_major_version_from("1.8.0_392"), 8);
+        assert_eq!(JavaRuntime::detect_vendor_from(raw), "oracle");
+    }
+
+    #[test]
+    fn ignores_java_tool_options_noise() {
+        let raw = "Picked up JAVA_TOOL_OPTIONS: -Dlabel=\"version 99\"\n\
+                   openjdk version \"17.0.9\" 2023-10-17";
+        assert_eq!(JavaRuntime::extract_version_from(raw), "17.0.9");
+        assert_eq!(JavaRuntime::extract_major_version_from("17.0.9"), 17);
+    }
+
+    #[test]
+    fn recognizes_vendors_case_insensitively() {
+        assert_eq!(
+            JavaRuntime::detect_vendor_from("openjdk version \"21\"\nEclipse Temurin-21.0.1+12"),
+            "temurin"
+        );
+        assert_eq!(
+            JavaRuntime::detect_vendor_from("openjdk version \"17\"\nAmazon Corretto-17.0.9"),
+            "corretto"
+        );
+        assert_eq!(
+            JavaRuntime::detect_vendor_from("openjdk version \"21\"\nGraalVM CE 21"),
+            "graalvm"
+        );
+        assert_eq!(
+            JavaRuntime::detect_vendor_from("openjdk version \"1.8\"\nMSJVM build 1.8"),
+            "msjvm"
+        );
     }
 }

@@ -9,12 +9,15 @@ use crate::paths;
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Executable owner file inside the instance directory.
 pub const LOCK_FILE_NAME: &str = "instance.lock";
+/// Reservation file created before spawning, matching the C# service.
+pub const LAUNCH_LOCK_FILE_NAME: &str = "instance.launch.lock";
 /// Game directory inside the instance directory.
 pub const MINECRAFT_DIRECTORY_NAME: &str = ".minecraft";
 /// Fallback when `launcher.json` does not name a main class.
@@ -24,6 +27,8 @@ pub const DEFAULT_MAX_MEMORY_MB: u32 = 4096;
 pub const LOCK_SCHEMA_VERSION: u32 = 1;
 /// Grace period between SIGTERM and SIGKILL (same value as the C# service).
 pub const STOP_TIMEOUT: Duration = Duration::from_secs(5);
+/// A launch reservation younger than this belongs to a live launch attempt.
+pub const LAUNCH_RESERVATION_LIFETIME: Duration = Duration::from_secs(120);
 
 #[cfg(windows)]
 const CLASSPATH_SEPARATOR: char = ';';
@@ -106,6 +111,31 @@ impl InstanceLock {
     }
 }
 
+/// Contents of `<instance>/instance.launch.lock`, matching the C# `LaunchReservation`.
+///
+/// The C# reader binds the PascalCase property names and never sets a naming
+/// policy, so this file must keep `Pid` / `StartedAtUtc` exactly.
+#[derive(Debug, Serialize)]
+struct LaunchReservation<'a> {
+    #[serde(rename = "Pid")]
+    pid: u32,
+    #[serde(rename = "StartedAtUtc")]
+    started_at_utc: &'a str,
+}
+
+/// Removes the launch reservation when `launch` returns, on success and on any
+/// spawn/JVM early-exit failure.
+#[derive(Debug)]
+struct LaunchReservationGuard {
+    path: PathBuf,
+}
+
+impl Drop for LaunchReservationGuard {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
 /// Launches the instance and returns the JVM PID without waiting for it.
 pub fn launch(data_dir: &Path, instance_id: &str, options: &LaunchOptions) -> Result<i32> {
     ensure_valid_instance_id(instance_id)?;
@@ -130,9 +160,19 @@ pub fn launch(data_dir: &Path, instance_id: &str, options: &LaunchOptions) -> Re
     }
 
     ensure_not_running(&instance_dir, instance_id)?;
+    let _launch_lock = acquire_launch_lock(&instance_dir)?;
+
+    // Validate the classpath before paying for Java resolution: an empty one
+    // means every JVM would die with "Could not find or load main class".
+    let classpath = classpath_to_string(&build_classpath(&minecraft_dir));
+    if classpath.is_empty() {
+        bail!(
+            "no jars found in {}; the instance is incomplete",
+            minecraft_dir.display()
+        );
+    }
 
     let java = resolve_java(manifest.java_major_version, options.java_path.as_deref())?;
-    let classpath = classpath_to_string(&build_classpath(&minecraft_dir));
     let main_class = resolve_main_class(&instance_dir);
     let args = build_java_args(
         options.min_memory_mb,
@@ -142,11 +182,26 @@ pub fn launch(data_dir: &Path, instance_id: &str, options: &LaunchOptions) -> Re
         &options.arguments,
     );
 
-    let child = Command::new(&java)
+    // Detached stdio: the launcher exits immediately, so the JVM must not hold
+    // the caller's terminal or a closed pipe.
+    let mut child = Command::new(&java)
         .args(&args)
         .current_dir(&instance_dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
         .with_context(|| format!("failed to start {}", java.display()))?;
+
+    // A JVM that dies on startup (bad classpath, wrong Java) must not leave a
+    // lock pointing at a dead PID.
+    if let Some(status) = wait_for_early_exit(&mut child) {
+        match status.code() {
+            Some(code) => bail!("Java process exited immediately with code {code}"),
+            None => bail!("Java process exited immediately ({status})"),
+        }
+    }
+
     let pid = i32::try_from(child.id()).context("process ID does not fit in instance.lock")?;
 
     // The JVM already exists: a lock write failure is a warning, never a reason
@@ -159,7 +214,8 @@ pub fn launch(data_dir: &Path, instance_id: &str, options: &LaunchOptions) -> Re
         );
     }
 
-    // Detach: the game must outlive this CLI process.
+    // Detach: the game must outlive this CLI process. `_launch_lock` drops here
+    // too, removing the reservation now that instance.lock is on disk.
     drop(child);
     Ok(pid)
 }
@@ -172,8 +228,19 @@ pub fn stop(data_dir: &Path, instance_id: &str) -> Result<bool> {
     ensure_valid_instance_id(instance_id)?;
     let instance_dir = paths::instance_dir(data_dir, instance_id);
 
-    let Some(lock) = read_lock(&instance_dir)? else {
-        return Ok(false);
+    let lock = match read_lock(&instance_dir) {
+        Ok(Some(lock)) => lock,
+        Ok(None) => return Ok(false),
+        Err(error) => {
+            // A malformed lock proves nothing; dropping it lets the next launch
+            // proceed instead of blocking forever.
+            eprintln!(
+                "warning: discarding unreadable {}: {error:#}",
+                lock_path(&instance_dir).display()
+            );
+            let _ = fs::remove_file(lock_path(&instance_dir));
+            return Ok(false);
+        }
     };
     if lock.instance_id != instance_id {
         bail!(
@@ -187,6 +254,16 @@ pub fn stop(data_dir: &Path, instance_id: &str) -> Result<bool> {
     let pid = u32::try_from(lock.pid).context("invalid PID in instance.lock")?;
 
     if !is_alive(pid) {
+        remove_lock_if_owned(&instance_dir, lock.pid);
+        return Ok(false);
+    }
+
+    #[cfg(target_os = "linux")]
+    if executable_mismatch(&lock.executable_path, pid) {
+        eprintln!(
+            "warning: PID {pid} is not the JVM recorded in {} (recycled PID); lock removed",
+            lock_path(&instance_dir).display()
+        );
         remove_lock_if_owned(&instance_dir, lock.pid);
         return Ok(false);
     }
@@ -419,12 +496,14 @@ pub fn resolve_java(required_major: Option<u32>, explicit: Option<&str>) -> Resu
         return Ok(path);
     }
 
+    // An unparsable/unknown runtime (major 0) never satisfies "any Java".
+    let minimum = required_major.unwrap_or(1);
     for runtime in JavaRuntime::detect() {
         let Some(path) = java_executable(Path::new(&runtime.path)) else {
             continue;
         };
         let major = u32::try_from(runtime.major).unwrap_or(0);
-        if required_major.is_none_or(|required| major >= required) {
+        if major >= minimum {
             return Ok(path);
         }
     }
@@ -462,6 +541,84 @@ fn ensure_not_running(instance_dir: &Path, instance_id: &str) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Creates `instance.launch.lock` exclusively. A fresh reservation means another
+/// launcher is between its "is it running?" check and `spawn`; a stale one is
+/// removed and the creation retried once, like the C# service.
+fn acquire_launch_lock(instance_dir: &Path) -> Result<LaunchReservationGuard> {
+    let path = instance_dir.join(LAUNCH_LOCK_FILE_NAME);
+    let started_at_utc = format_iso8601_utc(SystemTime::now());
+
+    match try_create_launch_lock(&path, &started_at_utc) {
+        Ok(()) => Ok(LaunchReservationGuard { path }),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            if launch_lock_is_fresh(&path) {
+                bail!("another launch is already in progress for this instance");
+            }
+            fs::remove_file(&path)
+                .with_context(|| format!("failed to discard stale {}", path.display()))?;
+            try_create_launch_lock(&path, &started_at_utc)
+                .with_context(|| format!("failed to create {}", path.display()))?;
+            Ok(LaunchReservationGuard { path })
+        }
+        Err(error) => Err(error).with_context(|| format!("failed to create {}", path.display())),
+    }
+}
+
+fn try_create_launch_lock(path: &Path, started_at_utc: &str) -> std::io::Result<()> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
+    let reservation = LaunchReservation {
+        pid: std::process::id(),
+        started_at_utc,
+    };
+    let json = serde_json::to_string_pretty(&reservation).map_err(std::io::Error::other)?;
+    file.write_all(json.as_bytes())
+}
+
+/// Age comes from mtime: a reservation truncated by a crash has no trustworthy
+/// JSON. Unknown age is treated as fresh, never as permission to start a JVM.
+fn launch_lock_is_fresh(path: &Path) -> bool {
+    let Ok(modified) = fs::metadata(path).and_then(|metadata| metadata.modified()) else {
+        return true;
+    };
+    SystemTime::now()
+        .duration_since(modified)
+        .map_or(true, |age| age < LAUNCH_RESERVATION_LIFETIME)
+}
+
+/// Polls a freshly spawned child for up to 500 ms; `Some` means it already died.
+fn wait_for_early_exit(child: &mut std::process::Child) -> Option<std::process::ExitStatus> {
+    let deadline = Instant::now() + Duration::from_millis(500);
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return Some(status),
+            Ok(None) => {}
+            Err(_) => return None,
+        }
+        if Instant::now() >= deadline {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// True only when the live process proves it is not the recorded executable.
+#[cfg(target_os = "linux")]
+fn executable_mismatch(expected: &str, pid: u32) -> bool {
+    let expected = Path::new(expected);
+    if !expected.exists() {
+        return false;
+    }
+    let Ok(actual) = fs::read_link(format!("/proc/{pid}/exe")) else {
+        return false;
+    };
+    let expected = fs::canonicalize(expected).unwrap_or_else(|_| expected.to_path_buf());
+    let actual = fs::canonicalize(&actual).unwrap_or(actual);
+    expected != actual
 }
 
 /// ISO 8601 UTC with 7 fractional digits and `+00:00`, matching .NET's
@@ -517,31 +674,36 @@ fn wait_for_exit(pid: u32, timeout: Duration) -> bool {
     !is_alive(pid)
 }
 
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 fn is_alive(pid: u32) -> bool {
-    let alive = Command::new("kill")
-        .args(["-0", &pid.to_string()])
-        .stderr(std::process::Stdio::null())
-        .status()
-        .map(|status| status.success())
-        .unwrap_or(false);
-    alive && !is_zombie(pid)
+    let proc_dir = PathBuf::from(format!("/proc/{pid}"));
+    if !proc_dir.exists() {
+        return false;
+    }
+    match fs::read_to_string(proc_dir.join("stat")) {
+        Ok(stat) => process_state(&stat).is_some_and(|state| state != 'Z' && state != 'X'),
+        // hidepid or a racing exit: existence is the best answer available.
+        Err(_) => true,
+    }
 }
 
-#[cfg(all(unix, target_os = "linux"))]
-fn is_zombie(pid: u32) -> bool {
-    fs::read_to_string(format!("/proc/{pid}/stat"))
-        .ok()
-        .and_then(|stat| {
-            stat.rsplit_once(')')
-                .map(|(_, rest)| rest.trim_start().starts_with('Z'))
-        })
-        .unwrap_or(false)
+/// Third field of `/proc/<pid>/stat`, after the parenthesized command name.
+#[cfg(target_os = "linux")]
+fn process_state(stat: &str) -> Option<char> {
+    let (_, rest) = stat.rsplit_once(')')?;
+    rest.trim_start().chars().next()
 }
 
 #[cfg(all(unix, not(target_os = "linux")))]
-fn is_zombie(_pid: u32) -> bool {
-    false
+fn is_alive(pid: u32) -> bool {
+    match Command::new("kill").args(["-0", &pid.to_string()]).output() {
+        Ok(output) if output.status.success() => true,
+        // Another user's process answers EPERM: it exists, we just cannot signal it.
+        Ok(output) => String::from_utf8_lossy(&output.stderr)
+            .to_lowercase()
+            .contains("not permitted"),
+        Err(_) => false,
+    }
 }
 
 #[cfg(unix)]
@@ -569,10 +731,23 @@ fn signal(pid: u32, signal: &str) -> Result<()> {
 #[cfg(windows)]
 fn is_alive(pid: u32) -> bool {
     Command::new("tasklist")
-        .args(["/FI", &format!("PID eq {pid}"), "/NH"])
+        .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
         .output()
-        .map(|output| String::from_utf8_lossy(&output.stdout).contains(&pid.to_string()))
+        .map(|output| tasklist_contains_pid(&String::from_utf8_lossy(&output.stdout), pid))
         .unwrap_or(false)
+}
+
+/// Matches the PID column exactly; a substring match would accept PID 12345
+/// when looking for 1234.
+#[cfg(any(windows, test))]
+fn tasklist_contains_pid(output: &str, pid: u32) -> bool {
+    output.lines().any(|line| {
+        line.split(',')
+            .nth(1)
+            .map(|field| field.trim().trim_matches('"'))
+            .and_then(|field| field.parse::<u32>().ok())
+            == Some(pid)
+    })
 }
 
 #[cfg(windows)]
@@ -813,5 +988,137 @@ mod tests {
             .unwrap();
         assert!(!status.success());
         assert!(!lock_path(&instance_dir).exists());
+    }
+
+    #[test]
+    fn fresh_launch_lock_blocks_a_second_launch() {
+        let temp = TempDir::new("freshlaunchlock");
+        let instance_dir = temp.0.join("instance");
+        fs::create_dir_all(&instance_dir).unwrap();
+        write_file(&instance_dir.join(LAUNCH_LOCK_FILE_NAME), "{}");
+
+        let error = acquire_launch_lock(&instance_dir).unwrap_err();
+        assert!(error
+            .to_string()
+            .contains("another launch is already in progress"));
+        assert!(instance_dir.join(LAUNCH_LOCK_FILE_NAME).exists());
+    }
+
+    #[test]
+    fn stale_launch_lock_is_discarded_and_recreated() {
+        let temp = TempDir::new("stalelaunchlock");
+        let instance_dir = temp.0.join("instance");
+        fs::create_dir_all(&instance_dir).unwrap();
+        let reservation = instance_dir.join(LAUNCH_LOCK_FILE_NAME);
+        write_file(&reservation, "{}");
+
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .open(&reservation)
+            .unwrap();
+        file.set_modified(SystemTime::now() - Duration::from_secs(180))
+            .unwrap();
+        drop(file);
+
+        let guard = acquire_launch_lock(&instance_dir).unwrap();
+        let raw = fs::read_to_string(&reservation).unwrap();
+        assert!(raw.contains("\"Pid\":"));
+        assert!(raw.contains("\"StartedAtUtc\": \""));
+
+        drop(guard);
+        assert!(!reservation.exists());
+    }
+
+    #[test]
+    fn stop_discards_malformed_lock_and_reports_not_running() {
+        let temp = TempDir::new("malformedlock");
+        let instance_dir = paths::instance_dir(&temp.0, "broken");
+        write_file(&instance_dir.join(LOCK_FILE_NAME), "{not json");
+
+        assert!(!stop(&temp.0, "broken").unwrap());
+        assert!(!lock_path(&instance_dir).exists());
+    }
+
+    #[test]
+    fn launch_refuses_empty_classpath() {
+        let temp = TempDir::new("emptyclasspath");
+        let instance_dir = paths::instance_dir(&temp.0, "empty");
+        write_file(
+            &instance_dir.join("instance.json"),
+            r#"{"schemaVersion":1,"files":[]}"#,
+        );
+        fs::create_dir_all(instance_dir.join(MINECRAFT_DIRECTORY_NAME)).unwrap();
+
+        let error = launch(&temp.0, "empty", &LaunchOptions::default()).unwrap_err();
+        assert!(error.to_string().contains("no jars found"));
+        assert!(!instance_dir.join(LAUNCH_LOCK_FILE_NAME).exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn launch_reports_immediate_jvm_exit_without_writing_lock() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = TempDir::new("earlyexit");
+        let instance_dir = paths::instance_dir(&temp.0, "crash");
+        write_file(
+            &instance_dir.join("instance.json"),
+            r#"{"schemaVersion":1,"files":[]}"#,
+        );
+        write_file(&instance_dir.join(".minecraft/versions/1.0/client.jar"), "");
+
+        let fake_java = temp.0.join("fake-java.sh");
+        write_file(&fake_java, "#!/bin/sh\nexit 1\n");
+        fs::set_permissions(&fake_java, fs::Permissions::from_mode(0o755)).unwrap();
+
+        let options = LaunchOptions {
+            java_path: Some(fake_java.to_string_lossy().into_owned()),
+            ..LaunchOptions::default()
+        };
+        let error = launch(&temp.0, "crash", &options).unwrap_err();
+
+        assert!(error.to_string().contains("exited immediately"));
+        assert!(error.to_string().contains('1'));
+        assert!(!lock_path(&instance_dir).exists());
+        assert!(!instance_dir.join(LAUNCH_LOCK_FILE_NAME).exists());
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn stop_does_not_kill_a_recycled_pid() {
+        let temp = TempDir::new("recycledpid");
+        let instance_dir = paths::instance_dir(&temp.0, "recycled");
+        fs::create_dir_all(&instance_dir).unwrap();
+
+        let mut child = Command::new("sleep").arg("30").spawn().unwrap();
+        let pid = child.id();
+        let expected = std::env::current_exe().unwrap();
+        let lock = InstanceLock::new(i32::try_from(pid).unwrap(), "recycled", &expected);
+        write_lock(&instance_dir, &lock).unwrap();
+
+        assert!(!stop(&temp.0, "recycled").unwrap());
+        assert!(child.try_wait().unwrap().is_none(), "sleep was killed");
+        assert!(!lock_path(&instance_dir).exists());
+
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_process_state_handles_parens_in_command_name() {
+        assert_eq!(process_state("42 (a) b) S 1 2"), Some('S'));
+        assert_eq!(process_state("42 (java) Z 1"), Some('Z'));
+        assert_eq!(process_state("garbage"), None);
+    }
+
+    #[test]
+    fn tasklist_matches_the_exact_pid_field() {
+        let output = "\"java.exe\",\"1234\",\"Console\",\"1\",\"100.000 K\"\n\
+                      \"java.exe\",\"12345\",\"Console\",\"1\",\"1 K\"";
+        assert!(tasklist_contains_pid(output, 1234));
+        assert!(!tasklist_contains_pid(output, 123));
+        assert!(!tasklist_contains_pid(output, 99));
+        assert!(!tasklist_contains_pid("", 1234));
     }
 }

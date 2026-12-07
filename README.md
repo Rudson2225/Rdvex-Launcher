@@ -41,3 +41,18 @@ Tema dark fixo com destaque verde.
 ```bash
 dotnet run --project apps/launcher/Rdvex.Launcher.Desktop
 ```
+
+## Rust launcher
+
+CLI headless em Rust (subconjunto do launcher .NET):
+
+```bash
+cargo build --release --manifest-path apps/launcher-rust/Cargo.toml
+# binário: apps/launcher-rust/target/release/rdvex-rust
+
+rdvex-rust check-java
+rdvex-rust list
+rdvex-rust launch <instance-id> [--min-mem MB] [--max-mem MB] [--java PATH] [--arg ARG]
+rdvex-rust stop <instance-id>
+rdvex-rust --data-dir /caminho/dados <comando>
+```
