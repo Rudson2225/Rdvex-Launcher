@@ -13,7 +13,7 @@ Cross-platform Minecraft modpack launcher.
 - Java auto-detection (8, 17, 21)
 - Resume de download com ETag
 - PID lock — não mata processo de outro launcher
-- CLI headless — `rdvex --check-java`, `rdvex --install`, `rdvex --launch`
+- CLI headless — `rdvex --check-java`, `rdvex --list-instances`, `rdvex --install <url|arquivo>`, `rdvex --launch <instance-id>`
 - Code signing scripts (GPG, signtool, codesign)
 
 ## Interface
@@ -34,7 +34,7 @@ Tema dark fixo com destaque verde.
 
 - .NET 10, Avalonia UI
 - DI + adapters por plataforma (Linux/Windows/macOS)
-- 720 tests, CI verde (3 SOs + VM test)
+- 734 tests, CI verde (3 SOs + VM test)
 
 ## Run
 
@@ -56,3 +56,5 @@ rdvex-rust launch <instance-id> [--min-mem MB] [--max-mem MB] [--java PATH] [--a
 rdvex-rust stop <instance-id>
 rdvex-rust --data-dir /caminho/dados <comando>
 ```
+
+Suíte Rust com 42 testes; o binário release tem ~1,1 MB.
