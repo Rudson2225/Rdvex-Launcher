@@ -38,6 +38,7 @@ public sealed class LauncherCore : IDisposable
 {
     private readonly ILauncherLog _log;
     private readonly InstanceStore _store;
+    private readonly InstanceLifecycleService _lifecycle;
     private readonly InstanceVerifier _verifier;
     private readonly InstanceInstaller _installer;
     private readonly InstanceUpdater _updater;
@@ -61,7 +62,7 @@ public sealed class LauncherCore : IDisposable
         Paths = options.PathProvider ?? CreateDefaultPaths(options);
         Events = options.EventBus ?? new LauncherEventBus(_log);
 
-        var fileSystem = options.FileSystem ?? new SystemFileSystem();
+        IFileSystem fileSystem = options.FileSystem ?? new SystemFileSystem();
         var hashVerifier = options.HashVerifier ?? new StreamingHashVerifier(fileSystem);
         var manifests = new ManifestService();
 
@@ -104,8 +105,10 @@ public sealed class LauncherCore : IDisposable
         _processManager = options.ProcessManager;
 
         _launchService = (_javaSelector != null && _processManager != null)
-            ? new LaunchService(Paths, fileSystem ?? new SystemFileSystem(), _javaSelector, _processManager, _log)
+            ? new LaunchService(Paths, fileSystem, _javaSelector, _processManager, _log)
             : null;
+
+        _lifecycle = new InstanceLifecycleService(_store, fileSystem, _launchService, _log);
     }
 
     /// <summary>Eventos do Core. Assinar aqui e o caminho da UI para progresso e erro.</summary>
@@ -149,6 +152,24 @@ public sealed class LauncherCore : IDisposable
         VerificationOptions? options = null,
         CancellationToken cancellationToken = default) =>
         _verifier.VerifyAsync(instanceId, options, cancellationToken);
+
+    /// <summary>Copia a instancia com novo ID/nome; <paramref name="newName"/> nulo vira "&lt;nome&gt; (cópia)".</summary>
+    public Task<LauncherManifest> DuplicateInstanceAsync(
+        string instanceId,
+        string? newName = null,
+        CancellationToken cancellationToken = default) =>
+        _lifecycle.DuplicateAsync(instanceId, newName, cancellationToken);
+
+    /// <summary>Troca so o nome exibido; ID e pasta continuam os mesmos.</summary>
+    public Task<LauncherManifest> RenameInstanceAsync(
+        string instanceId,
+        string newName,
+        CancellationToken cancellationToken = default) =>
+        _lifecycle.RenameAsync(instanceId, newName, cancellationToken);
+
+    /// <summary>Remove a instancia; recusa se estiver rodando e e idempotente se ja nao existe.</summary>
+    public Task DeleteInstanceAsync(string instanceId, CancellationToken cancellationToken = default) =>
+        _lifecycle.DeleteAsync(instanceId, cancellationToken);
 
     // ---------------------------------------------------------------- launch
 
