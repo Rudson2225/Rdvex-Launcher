@@ -12,7 +12,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rdvex.Launcher.Core.Abstractions.News;
 using Rdvex.Launcher.Core.Abstractions.Servers;
-using Rdvex.Launcher.Core.Application.Instances;
 
 namespace Rdvex.Launcher.Desktop.ViewModels;
 
@@ -370,16 +369,13 @@ public partial class MainWindowViewModel
             OperationProgress = 0;
             IsOperationRunning = true;
 
-            var launchContext = new InstanceLaunchContext
+            var launchContext = await BuildLaunchContextAsync(item, additionalArguments);
+            if (launchContext is null)
             {
-                InstanceId = item.Manifest.InstanceId,
-                InstanceName = item.Manifest.InstanceName,
-                Manifest = item.Manifest,
-                JavaPath = SelectedJavaRuntime?.ExecutablePath ?? _settings.JavaExecutableOverride,
-                AdditionalArguments = additionalArguments,
-                MinimumMemoryMb = MbFromGb(MinRamGb),
-                MaximumMemoryMb = MbFromGb(MaxRamGb),
-            };
+                IsLaunching = false;
+                IsOperationRunning = false;
+                return;
+            }
 
             var launchResult = await _core.LaunchAsync(item.Manifest.InstanceId, launchContext, default);
 
