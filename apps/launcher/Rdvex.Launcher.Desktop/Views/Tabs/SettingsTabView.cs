@@ -61,6 +61,9 @@ public partial class SettingsTabView : UserControl
             return;
         }
 
-        viewModel.SetDataDirectory(path);
+        if (!viewModel.SetDataDirectory(path))
+        {
+            return;
+        }
     }
 }

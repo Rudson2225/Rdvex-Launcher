@@ -1,7 +1,7 @@
-<Window x:FieldModifier="public"
-    xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    xmlns:views="clr-namespace:Rdvex.Launcher.Desktop.Views"
     x:Class="Rdvex.Launcher.Desktop.Views.SettingsWindow"
     x:DataType="vm:MainWindowViewModel"
     Title="Configurações"
@@ -25,34 +25,36 @@
                           ColumnSpacing="8">
                         <TextBlock Text="Mín."
                                    VerticalAlignment="Center" />
-                        <Slider Grid.Column="1"
+                        <Slider x:Name="MinRamSlider"
+                                Grid.Column="1"
                                 Minimum="1"
                                 Maximum="16"
                                 TickFrequency="1"
                                 IsSnapToTickEnabled="True"
-                                Value="{Binding MinRamGb, Mode=TwoWay}" />
+                                Value="{Binding DraftMinRamGb, RelativeSource={RelativeSource AncestorType=views:SettingsWindow}, Mode=TwoWay}" />
                         <TextBlock Grid.Column="2"
                                    Classes="muted"
                                    MinWidth="60"
-                                   Text="{Binding MinRamLabel}"
+                                   Text="{Binding DraftMinRamLabel, RelativeSource={RelativeSource AncestorType=views:SettingsWindow}}"
                                    TextAlignment="Right"
                                    VerticalAlignment="Center" />
 
                         <TextBlock Grid.Row="1"
                                    Text="Máx."
                                    VerticalAlignment="Center" />
-                        <Slider Grid.Row="1"
+                        <Slider x:Name="MaxRamSlider"
+                                Grid.Row="1"
                                 Grid.Column="1"
                                 Minimum="1"
                                 Maximum="16"
                                 TickFrequency="1"
                                 IsSnapToTickEnabled="True"
-                                Value="{Binding MaxRamGb, Mode=TwoWay}" />
+                                Value="{Binding DraftMaxRamGb, RelativeSource={RelativeSource AncestorType=views:SettingsWindow}, Mode=TwoWay}" />
                         <TextBlock Grid.Row="1"
                                    Grid.Column="2"
                                    Classes="muted"
                                    MinWidth="60"
-                                   Text="{Binding MaxRamLabel}"
+                                   Text="{Binding DraftMaxRamLabel, RelativeSource={RelativeSource AncestorType=views:SettingsWindow}}"
                                    TextAlignment="Right"
                                    VerticalAlignment="Center" />
                     </Grid>
@@ -63,8 +65,8 @@
                     <TextBlock Classes="card-title" Text="Java" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <ComboBox x:Name="JavaComboBox"
-                                  ItemsSource="{Binding JavaRuntimes}"
-                                  SelectedItem="{Binding SelectedJavaRuntime, Mode=TwoWay}"
+                                  ItemsSource="{Binding DraftJavaRuntimes, RelativeSource={RelativeSource AncestorType=views:SettingsWindow}}"
+                                  SelectedItem="{Binding DraftSelectedJavaRuntime, RelativeSource={RelativeSource AncestorType=views:SettingsWindow}, Mode=TwoWay}"
                                   PlaceholderText="Automático"
                                   HorizontalAlignment="Stretch">
                             <ComboBox.ItemTemplate>
@@ -87,6 +89,7 @@
                     <TextBlock Classes="card-title" Text="Diretório de dados" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                         <TextBox x:Name="DataDirectoryBox"
+                                 Text="{Binding DraftDataDirectory, RelativeSource={RelativeSource AncestorType=views:SettingsWindow}, Mode=TwoWay}"
                                  TextWrapping="NoWrap" />
                         <Button Grid.Column="1"
                                 Classes="secondary"
