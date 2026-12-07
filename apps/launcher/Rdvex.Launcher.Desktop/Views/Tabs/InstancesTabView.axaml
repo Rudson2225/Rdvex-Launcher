@@ -1,0 +1,208 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    xmlns:tabs="using:Rdvex.Launcher.Desktop.Views.Tabs"
+    x:Class="Rdvex.Launcher.Desktop.Views.Tabs.InstancesTabView"
+    x:DataType="vm:MainWindowViewModel">
+
+    <UserControl.Resources>
+        <tabs:CountToBoolConverter x:Key="CountToBoolConverter" />
+    </UserControl.Resources>
+
+    <Grid ColumnDefinitions="230,*">
+        <!-- Barra lateral: identidade, ações e estado do carregamento. -->
+        <Border Grid.Column="0"
+                Background="{DynamicResource RdvexSurfaceBrush}"
+                BorderBrush="{DynamicResource RdvexBorderBrush}"
+                BorderThickness="0,0,1,0"
+                Padding="16">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="16">
+                <StackPanel>
+                    <TextBlock Text="Rdvex"
+                               Foreground="{DynamicResource RdvexAccentBrush}"
+                               FontSize="26"
+                               FontWeight="Bold" />
+                    <TextBlock Text="Launcher" Classes="muted" FontSize="12" Margin="0,-4,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Spacing="8">
+                    <Button Classes="primary"
+                            Content="+ Adicionar modpack"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center">
+                        <Button.Flyout>
+                            <Flyout Placement="BottomEdgeAlignedLeft">
+                                <StackPanel Width="300" Spacing="8">
+                                    <TextBlock Classes="card-title" Text="Adicionar modpack" />
+                                    <TextBox Text="{Binding ManifestUrl, Mode=TwoWay}"
+                                             PlaceholderText="URL do manifest" />
+                                    <Button Classes="primary"
+                                            Content="Importar"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Center"
+                                            Command="{Binding AddManifestFromUrlCommand}" />
+                                    <Button Classes="secondary"
+                                            Content="Importar .mrpack…"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Center"
+                                            Click="OnImportMrpackClick" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <Button Classes="secondary"
+                            Content="Atualizar"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Command="{Binding ReloadInstancesCommand}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="3" Spacing="6">
+                    <TextBlock Text="{Binding StatusMessage}"
+                               Classes="muted"
+                               FontSize="12"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding StatusMessage}" />
+                    <ProgressBar IsIndeterminate="True"
+                                 IsVisible="{Binding IsLoading}"
+                                 Height="4" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Área principal: cabeçalho, grade de instâncias e empty state. -->
+        <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="24,20">
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+                <TextBlock Classes="section-title" Text="Instâncias" />
+                <TextBlock Grid.Column="1"
+                           Classes="muted"
+                           VerticalAlignment="Center"
+                           Text="{Binding Instances.Count, StringFormat='{}{0} instância(s)'}" />
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding Instances.Count, Converter={StaticResource CountToBoolConverter}}">
+                    <ItemsControl ItemsSource="{Binding Instances}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:InstanceItem">
+                                <Border Classes="card" Width="300" Margin="0,0,14,14">
+                                    <StackPanel Spacing="8">
+                                        <!-- Placeholder: capa ainda não faz parte do manifest. -->
+                                        <Border Height="110" CornerRadius="8" ClipToBounds="True">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                                    <GradientStop Offset="0" Color="#7C3AED" />
+                                                    <GradientStop Offset="1" Color="#16213E" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                            <TextBlock Text="📦"
+                                                       FontSize="40"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+
+                                        <TextBlock Classes="card-title"
+                                                   Text="{Binding Name}"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Name}" />
+
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Classes="muted"
+                                                       FontSize="12"
+                                                       Text="{Binding MinecraftVersion, StringFormat='MC {0}'}" />
+                                            <TextBlock Classes="muted" FontSize="12" Text="·" />
+                                            <TextBlock Classes="muted"
+                                                       FontSize="12"
+                                                       MaxWidth="150"
+                                                       Text="{Binding Loader}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding Loader}" />
+                                        </StackPanel>
+
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Border Classes.status-running="{Binding IsRunning}"
+                                                    Classes.status-stopped="{Binding !IsRunning}"
+                                                    Classes.status-error="{Binding IsUnhealthy}">
+                                                <TextBlock Text="{Binding RuntimeStatusText}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </Border>
+                                            <TextBlock Classes="muted"
+                                                       FontSize="11"
+                                                       VerticalAlignment="Center"
+                                                       Text="{Binding HealthText}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding HealthText}" />
+                                        </StackPanel>
+
+                                        <TextBlock Classes="muted" FontSize="12" Text="{Binding SizeFormatted}" />
+
+                                        <Button Classes="play"
+                                                Content="JOGAR"
+                                                Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).LaunchInstanceCommand}"
+                                                CommandParameter="{Binding}"
+                                                IsVisible="{Binding CanLaunch}" />
+                                        <Button Classes="stop"
+                                                Content="Parar"
+                                                HorizontalAlignment="Stretch"
+                                                Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).StopInstanceCommand}"
+                                                CommandParameter="{Binding}"
+                                                IsVisible="{Binding CanStop}" />
+
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                                            <Button Classes="secondary"
+                                                    Content="Verificar"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).VerifyInstanceCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <Button Grid.Column="1"
+                                                    Classes="secondary"
+                                                    Content="Reparar"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RepairInstanceCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    IsVisible="{Binding !IsHealthy}" />
+                                        </Grid>
+
+                                        <Button Classes="link"
+                                                Content="Abrir pasta"
+                                                HorizontalAlignment="Left"
+                                                Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).OpenInstanceFolderCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <StackPanel IsVisible="{Binding Instances.Count, Converter={StaticResource CountToBoolConverter}, ConverterParameter=invert}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            MaxWidth="380"
+                            Spacing="8">
+                    <TextBlock Text="📦" FontSize="48" HorizontalAlignment="Center" />
+                    <TextBlock Text="Nenhuma instância. Adicione um modpack para começar."
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap" />
+                    <TextBlock Classes="muted"
+                               Text="Use “+ Adicionar modpack” na barra lateral para importar uma URL ou um arquivo .mrpack."
+                               TextAlignment="Center"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

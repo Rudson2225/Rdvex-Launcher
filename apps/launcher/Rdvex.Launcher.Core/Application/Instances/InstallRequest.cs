@@ -188,6 +188,15 @@ public sealed class InstanceInstaller
 
             return stored;
         }
+        catch (OperationCanceledException)
+        {
+            // Cancelamento nao e falha: desfaz o que a instalacao tocou e devolve o
+            // controle a quem cancelou, sem evento de erro para a UI.
+            Rollback(stagingDirectory, parkedDirectory, instanceDirectory);
+            PublishStage(OperationStage.RolledBack, manifest, 0, 0, 0, 0, progress);
+            _log.Info("install", $"Instalacao de {manifest.InstanceId} cancelada; rollback aplicado.");
+            throw;
+        }
         catch (Exception exception)
         {
             Rollback(stagingDirectory, parkedDirectory, instanceDirectory);

@@ -207,6 +207,16 @@ public sealed class InstanceUpdater
 
             return stored;
         }
+        catch (OperationCanceledException)
+        {
+            // Cancelamento nao e falha: desfaz o commit pela metade e some com o
+            // staging, sem publicar erro para a UI.
+            commit.Rollback();
+            DeleteQuietly(stagingDirectory);
+            PublishStage(OperationStage.RolledBack, instanceId, 0, 0, 0, 0, progress);
+            _log.Info("update", $"Atualizacao de {instanceId} cancelada; rollback aplicado.");
+            throw;
+        }
         catch (Exception exception)
         {
             commit.Rollback();

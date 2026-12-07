@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rdvex.Launcher.Core.Abstractions;
+using Rdvex.Launcher.Core.Abstractions.Settings;
 using Rdvex.Launcher.Core.Api;
 using Rdvex.Launcher.Core.Application.Instances;
 using Rdvex.Launcher.Core.Application.Manifests;
@@ -45,14 +46,16 @@ public partial class MainWindowViewModel : IDisposable
     private double _derivedSpeed;
     private bool _hasDownloadProgress;
 
-    // HttpClient é opcional no DI: hoje o Program.cs não registra um; quando
-    // registrar, este construtor passa a usá-lo sem mudança.
+    // HttpClient, store e plataforma sao opcionais para nao quebrar chamadas
+    // manuais; o DI registra store e IPlatform e injeta os dois.
     public MainWindowViewModel(
         LauncherCore core,
         ILauncherEventBus events,
         IPathProvider paths,
         FileLauncherLog log,
-        HttpClient? httpClient = null)
+        HttpClient? httpClient = null,
+        ILauncherSettingsStore? settingsStore = null,
+        IPlatform? platform = null)
     {
         _core = core;
         _events = events;
@@ -60,6 +63,7 @@ public partial class MainWindowViewModel : IDisposable
         _log = log;
         _ownsHttpClient = httpClient is null;
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        InitializeSettings(settingsStore, platform);
         _eventSubscription = _events.Subscribe(OnCoreEvent);
     }
 
@@ -105,18 +109,26 @@ public partial class MainWindowViewModel : IDisposable
         }
 
         _initialized = true;
+        BeginLoading();
         ClearError();
         StatusMessage = "Carregando instâncias...";
 
-        await ReloadInstancesAsync();
-        await LoadJavaAsync();
-        await RefreshRuntimeStatusesAsync();
+        try
+        {
+            await ReloadInstancesAsync();
+            await LoadJavaAsync();
+            await RefreshRuntimeStatusesAsync();
 
-        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-        _statusTimer.Tick += OnStatusTimerTick;
-        _statusTimer.Start();
+            _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+            _statusTimer.Tick += OnStatusTimerTick;
+            _statusTimer.Start();
 
-        StatusMessage = "Pronto";
+            StatusMessage = "Pronto";
+        }
+        finally
+        {
+            EndLoading();
+        }
     }
 
     /// <summary>Importa um .mrpack ou um manifest .json local. Chamado pelo file picker do code-behind.</summary>
@@ -321,33 +333,36 @@ public partial class MainWindowViewModel : IDisposable
         try
         {
             var runtimes = await _core.ListJavaRuntimesAsync(CancellationToken.None);
-            if (runtimes.Count == 0)
+            _suppressJavaSelectionPersist = true;
+            try
             {
-                HasJava = false;
-                JavaStatusText = "Nenhum Java encontrado. Instale o Java 21 para jogar.";
-                AddLog("Java: nenhum runtime encontrado.");
-                return;
-            }
-
-            var best = runtimes[0];
-            foreach (var runtime in runtimes)
-            {
-                if (runtime.MajorVersion > best.MajorVersion)
+                JavaRuntimes.Clear();
+                foreach (var runtime in runtimes)
                 {
-                    best = runtime;
+                    JavaRuntimes.Add(new JavaRuntimeItemViewModel(runtime));
                 }
-            }
 
-            HasJava = true;
-            var vendor = VendorLabel(best.Vendor);
-            JavaStatusText = vendor.Length > 0
-                ? $"Java {best.MajorVersion} detectado ({vendor})"
-                : $"Java {best.MajorVersion} detectado";
+                OnPropertyChanged(nameof(HasMultipleJavaRuntimes));
+
+                var selected = FindPreferredJavaRuntime();
+                if (selected is null)
+                {
+                    SelectedJavaRuntime = null;
+                    AddLog("Java: nenhum runtime encontrado.");
+                    return;
+                }
+
+                SelectedJavaRuntime = selected;
+                AddLog($"Java selecionado: {selected.DisplayText}");
+            }
+            finally
+            {
+                _suppressJavaSelectionPersist = false;
+            }
         }
         catch (Exception ex)
         {
-            HasJava = false;
-            JavaStatusText = "Não foi possível detectar o Java.";
+            SelectedJavaRuntime = null;
             AddLog($"Falha ao detectar Java: {ex.Message}");
         }
     }
@@ -355,12 +370,18 @@ public partial class MainWindowViewModel : IDisposable
     private async Task InstallManifestAsync(LauncherManifest manifest)
     {
         InstallStatus = $"Instalando '{manifest.InstanceName}'...";
-        var progress = new Progress<InstallProgressEvent>(e => Post(() => ApplyInstallProgress(e)));
+        var completed = await RunTrackedInstallAsync(
+            manifest.InstanceName,
+            $"Instalando {manifest.InstanceName}",
+            (progress, cancellationToken) => _core.InstallAsync(
+                new InstallRequest { Manifest = manifest, OverwriteExisting = false },
+                progress,
+                cancellationToken));
 
-        await _core.InstallAsync(
-            new InstallRequest { Manifest = manifest, OverwriteExisting = false },
-            progress,
-            CancellationToken.None);
+        if (!completed)
+        {
+            return;
+        }
 
         ProgressFraction = 1;
         InstallProgressPct = 100;
@@ -488,6 +509,8 @@ public partial class MainWindowViewModel : IDisposable
             OperationStage.RolledBack => "Instalação revertida",
             _ => InstallStatus,
         };
+
+        UpdateActiveDownloadProgress();
     }
 
     private void ApplyDownloadProgress(DownloadProgressEvent progress)
@@ -510,6 +533,8 @@ public partial class MainWindowViewModel : IDisposable
         {
             FilesProgressText = $"{progress.FilesCompleted}/{progress.FilesTotal} arquivos";
         }
+
+        UpdateActiveDownloadProgress();
     }
 
     private void ResetProgress()
@@ -611,13 +636,6 @@ public partial class MainWindowViewModel : IDisposable
 
         return $"{Math.Max(1, eta.Seconds)}s";
     }
-
-    private static string VendorLabel(string? vendor) => vendor switch
-    {
-        null or "" or "Unknown" => string.Empty,
-        "Eclipse Adoptium" => "Temurin",
-        _ => vendor,
-    };
 
     public void Dispose()
     {

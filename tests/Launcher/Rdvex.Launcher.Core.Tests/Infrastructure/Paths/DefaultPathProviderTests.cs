@@ -76,6 +76,31 @@ public sealed class DefaultPathProviderTests
         paths.CacheDirectory.Should().Be(Path.Combine(root, "cache"));
     }
 
+    [Fact]
+    public void Override_relativo_e_normalizado_para_caminho_absoluto()
+    {
+        var expected = Path.GetFullPath("raiz-portatil");
+
+        var paths = new DefaultPathProvider(
+            new FakePlatform("/fake/appdata", "/fake/cache"),
+            "raiz-portatil");
+
+        paths.RootDirectory.Should().Be(expected);
+        paths.CacheDirectory.Should().Be(Path.Combine(expected, "cache"));
+    }
+
+    [Fact]
+    public void Override_invalido_cai_no_diretorio_padrao_sem_lancar()
+    {
+        var appData = Base("windows", "AppData", "Roaming");
+        var cache = Base("windows", "AppData", "Local");
+
+        var paths = new DefaultPathProvider(new FakePlatform(appData, cache), "invalido\0demais");
+
+        paths.RootDirectory.Should().Be(Path.Combine(appData, DefaultPathProvider.LauncherDirectoryName));
+        paths.CacheDirectory.Should().Be(Path.Combine(cache, DefaultPathProvider.LauncherDirectoryName));
+    }
+
     private static string Base(params string[] segments) =>
         Path.Combine([Path.GetTempPath(), .. segments]);
 

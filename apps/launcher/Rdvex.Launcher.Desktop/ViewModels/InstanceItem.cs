@@ -18,6 +18,7 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly LauncherCore _core;
     private readonly ILauncherEventBus _events;
     private readonly IPathProvider _paths;
+    private int _isLoadingDepth;
 
     [ObservableProperty]
     private bool _isLoading = true;
@@ -145,7 +146,12 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallFromCatalogAsync(VersionItem? version)
     {
-        if (version == null) return;
+        if (version == null || IsInstalling) return;
+
+        ClearError();
+        IsInstalling = true;
+        InstallStatus = "Obtendo manifesto...";
+        ResetProgress();
 
         try
         {
@@ -158,21 +164,39 @@ public partial class MainWindowViewModel : ObservableObject
                 return;
             }
 
-            var installRequest = new Rdvex.Launcher.Core.Application.Instances.InstallRequest
+            InstallStatus = $"Instalando '{version.Name}'...";
+            var completed = await RunTrackedInstallAsync(
+                version.Name,
+                $"Instalando {version.Name}",
+                (progress, cancellationToken) => _core.InstallAsync(
+                    new Rdvex.Launcher.Core.Application.Instances.InstallRequest
+                    {
+                        Manifest = manifest,
+                        OverwriteExisting = false,
+                    },
+                    progress,
+                    cancellationToken));
+
+            if (!completed)
             {
-                Manifest = manifest,
-                OverwriteExisting = false,
-            };
+                return;
+            }
 
-            await _core.InstallAsync(installRequest, null, CancellationToken.None);
-
+            ProgressFraction = 1;
+            InstallProgressPct = 100;
+            InstallStatus = "Instalação concluída";
             StatusMessage = "Instalação concluída";
             AddLog("Modpack instalado com sucesso");
+            await ReloadInstancesAsync();
         }
         catch (Exception ex)
         {
             AddLog($"Falha na instalação: {ex.Message}");
             StatusMessage = "Erro";
+        }
+        finally
+        {
+            IsInstalling = false;
         }
     }
 
@@ -213,34 +237,45 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallInstanceAsync(InstanceItem? item)
     {
-        if (item == null) return;
+        if (item == null || IsInstalling) return;
 
         ClearError();
+        IsInstalling = true;
+        InstallStatus = "Iniciando instalacao: " + item.Name;
+        ResetProgress();
 
         try
         {
-            IsInstalling = true;
-            InstallStatus = "Iniciando instalacao: " + item.Name;
-            InstallProgressPct = 0;
+            var completed = await RunTrackedInstallAsync(
+                item.Name,
+                $"Instalando {item.Name}",
+                (progress, cancellationToken) => _core.InstallAsync(
+                    new Rdvex.Launcher.Core.Application.Instances.InstallRequest
+                    {
+                        Manifest = item.Manifest,
+                        OverwriteExisting = false,
+                    },
+                    progress,
+                    cancellationToken));
 
-            var installRequest = new Rdvex.Launcher.Core.Application.Instances.InstallRequest
+            if (!completed)
             {
-                Manifest = item.Manifest,
-                OverwriteExisting = false,
-            };
+                return;
+            }
 
-            await _core.InstallAsync(installRequest, null, CancellationToken.None);
-
-            IsInstalling = false;
-            InstallStatus = "Instalacao concluida";
+            ProgressFraction = 1;
             InstallProgressPct = 100;
+            InstallStatus = "Instalacao concluida";
             await ReloadInstancesAsync();
         }
         catch (Exception ex)
         {
-            IsInstalling = false;
             InstallStatus = "Erro: " + ex.Message;
             SetError("Erro na instalação: " + ex.Message);
+        }
+        finally
+        {
+            IsInstalling = false;
         }
     }
 
@@ -264,9 +299,10 @@ public partial class MainWindowViewModel : ObservableObject
                 InstanceName = item.Manifest.InstanceName,
                 Manifest = item.Manifest,
                 // JavaPath espera o executável; a versão exigida já vem do manifest.
-                JavaPath = null,
+                JavaPath = SelectedJavaRuntime?.ExecutablePath ?? _settings.JavaExecutableOverride,
                 AdditionalArguments = null,
-                MemoryMb = null,
+                MinimumMemoryMb = MbFromGb(MinRamGb),
+                MaximumMemoryMb = MbFromGb(MaxRamGb),
             };
 
             var launchResult = await _core.LaunchAsync(item.Manifest.InstanceId, launchContext, CancellationToken.None);
@@ -331,6 +367,7 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private async Task ReloadInstancesAsync()
     {
+        BeginLoading();
         try
         {
             AddLog("Recarregando lista de instâncias...");
@@ -343,6 +380,25 @@ public partial class MainWindowViewModel : ObservableObject
         catch (Exception ex)
         {
             AddLog($"Erro ao carregar instâncias: {ex.Message}");
+        }
+        finally
+        {
+            EndLoading();
+        }
+    }
+
+    /// <summary>Contador de escopo: IsLoading só cai quando o último chamador sai.</summary>
+    private void BeginLoading()
+    {
+        _isLoadingDepth++;
+        IsLoading = true;
+    }
+
+    private void EndLoading()
+    {
+        if (_isLoadingDepth > 0 && --_isLoadingDepth == 0)
+        {
+            IsLoading = false;
         }
     }
 }
@@ -375,15 +431,20 @@ public partial class InstanceItem : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HealthText))]
+    [NotifyPropertyChangedFor(nameof(IsUnhealthy))]
     private DateTimeOffset? _lastVerified;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HealthText))]
+    [NotifyPropertyChangedFor(nameof(IsUnhealthy))]
     private bool _isHealthy;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HealthText))]
     private int _problemCount;
+
+    /// <summary>Erro já verificado, inclusive com ProblemCount zerado (ex.: manifest ilegível).</summary>
+    public bool IsUnhealthy => !IsHealthy && LastVerified is not null;
 
     public string SizeFormatted => SizeBytes >= 1_000_000_000
         ? $"{SizeBytes / 1_000_000_000.0:F1} GB"

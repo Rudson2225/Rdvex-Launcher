@@ -2,6 +2,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    xmlns:tabs="using:Rdvex.Launcher.Desktop.Views.Tabs"
     x:Class="Rdvex.Launcher.Desktop.Views.MainWindow"
     x:DataType="vm:MainWindowViewModel"
     Title="Rdvex Launcher"
@@ -14,8 +15,8 @@
         <!-- Banner de erro: altura limitada + wrap para nunca expulsar o conteúdo da janela. -->
         <Border Grid.Row="0"
                 IsVisible="{Binding HasError}"
-                Background="#FDECEA"
-                BorderBrush="#C62828"
+                Background="#26EF4444"
+                BorderBrush="{DynamicResource RdvexDangerBrush}"
                 BorderThickness="0,0,0,1"
                 Padding="12,8">
             <Grid ColumnDefinitions="*,Auto">
@@ -23,11 +24,12 @@
                               VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled">
                     <TextBlock Text="{Binding ErrorMessage}"
-                               Foreground="#8B1A1A"
+                               Foreground="{DynamicResource RdvexTextBrush}"
                                TextWrapping="Wrap"
                                VerticalAlignment="Center" />
                 </ScrollViewer>
                 <Button Grid.Column="1"
+                        Classes="secondary"
                         Content="Abrir log"
                         Command="{Binding OpenLogCommand}"
                         Margin="12,0,0,0"
@@ -40,162 +42,58 @@
             <MenuItem Header="_Arquivo">
                 <MenuItem Header="_Sair" Click="OnExitClick" />
             </MenuItem>
+            <MenuItem Header="Atualizar instâncias" Command="{Binding ReloadInstancesCommand}" />
         </Menu>
 
-        <!-- Área principal -->
-        <ScrollViewer Grid.Row="2"
-                      Margin="16,4,16,8"
-                      VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="12">
-                <TextBlock Text="Rdvex Launcher" FontSize="24" FontWeight="Bold" />
-
-                <!-- Java -->
-                <GroupBox Header="Java">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding JavaStatusText}"
-                                   VerticalAlignment="Center"
-                                   TextWrapping="Wrap" />
-                        <Button Grid.Column="1"
-                                Content="Baixar Java"
-                                Command="{Binding OpenJavaDownloadCommand}"
-                                IsVisible="{Binding NeedsJavaDownload}"
-                                Margin="12,0,0,0"
-                                VerticalAlignment="Center" />
-                    </Grid>
-                </GroupBox>
-
-                <!-- Adicionar modpack -->
-                <GroupBox Header="Adicionar modpack">
-                    <Grid RowDefinitions="Auto,Auto" RowSpacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBox Text="{Binding ManifestUrl}"
-                                     PlaceholderText="URL do manifest JSON (http ou https)"
-                                     VerticalAlignment="Center" />
-                            <Button Grid.Column="1"
-                                    Content="Adicionar por URL"
-                                    Command="{Binding AddManifestFromUrlCommand}"
-                                    Margin="8,0,0,0" />
-                        </Grid>
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-                            <Button Content="Importar .mrpack..."
-                                    Click="OnImportMrpackClick" />
-                            <TextBlock Classes="hint"
-                                       Text="Aceita .mrpack ou manifest .json"
-                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Grid>
-                </GroupBox>
-
-                <!-- Progresso do download/instalação -->
-                <GroupBox Header="Progresso" IsVisible="{Binding IsInstalling}">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="{Binding InstallStatus}"
-                                   FontWeight="SemiBold"
-                                   TextTrimming="CharacterEllipsis"
-                                   ToolTip.Tip="{Binding InstallStatus}" />
-                        <ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Height="16" />
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="{Binding CurrentFileText}"
-                                       Classes="hint"
-                                       TextTrimming="CharacterEllipsis"
-                                       ToolTip.Tip="{Binding CurrentFileText}" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="10,0,0,0">
-                                <TextBlock Text="{Binding DownloadSpeedText}" Classes="hint" />
-                                <TextBlock Text="{Binding EtaText}" Classes="hint" />
-                            </StackPanel>
-                        </Grid>
-                        <TextBlock Text="{Binding FilesProgressText}" Classes="hint" />
+        <!-- Conteúdo principal: uma aba por área funcional. -->
+        <TabControl Grid.Row="2" SelectedIndex="0">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="tab-icon" Text="📦" />
+                        <TextBlock Text="Instâncias" VerticalAlignment="Center" />
                     </StackPanel>
-                </GroupBox>
-
-                <!-- Lista de instâncias: rolagem própria e teto de altura. -->
-                <TextBlock Classes="section-title" Text="Instâncias" Margin="0,4,0,0" />
-
-                <ScrollViewer MaxHeight="320"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
-                    <ItemsControl ItemsSource="{Binding Instances}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:InstanceItem">
-                                <Border BorderBrush="#E3E3E3" BorderThickness="0,0,0,1" Padding="8,10">
-                                    <Grid ColumnDefinitions="*,Auto">
-                                        <StackPanel Spacing="3">
-                                            <TextBlock Text="{Binding Name}"
-                                                       FontWeight="SemiBold"
-                                                       FontSize="14"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       ToolTip.Tip="{Binding Name}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                                <TextBlock Text="{Binding MinecraftVersion, StringFormat='MC {0}'}"
-                                                           Classes="hint" />
-                                                <TextBlock Text="{Binding Loader}" Classes="hint" />
-                                                <TextBlock Text="{Binding SizeFormatted}" Classes="hint" />
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding HealthText}"
-                                                       FontSize="12"
-                                                       Foreground="#4A4A4A"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       ToolTip.Tip="{Binding HealthText}" />
-                                            <!-- Texto explícito: o status não depende só de cor. -->
-                                            <TextBlock Text="{Binding RuntimeStatusText}"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold" />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="1"
-                                                    Orientation="Horizontal"
-                                                    Spacing="6"
-                                                    Margin="12,0,0,0"
-                                                    VerticalAlignment="Center">
-                                            <Button Classes="compact"
-                                                    Content="Lançar"
-                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).LaunchInstanceCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    IsEnabled="{Binding CanLaunch}" />
-                                            <Button Classes="compact"
-                                                    Content="Parar"
-                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).StopInstanceCommand}"
-                                                    CommandParameter="{Binding}"
-                                                    IsEnabled="{Binding CanStop}" />
-                                            <Button Classes="compact"
-                                                    Content="Verificar"
-                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).VerifyInstanceCommand}"
-                                                    CommandParameter="{Binding}" />
-                                            <Button Classes="compact"
-                                                    Content="Reparar"
-                                                    Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RepairInstanceCommand}"
-                                                    CommandParameter="{Binding}" />
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-
-                <!-- Registros: wrap para caminhos longos e teto de altura. -->
-                <GroupBox Header="Registros" Margin="0,4,0,0">
-                    <ScrollViewer MaxHeight="160"
-                                  VerticalScrollBarVisibility="Auto"
-                                  HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding LogMessages}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}"
-                                               Classes="log-line"
-                                               TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </GroupBox>
-            </StackPanel>
-        </ScrollViewer>
+                </TabItem.Header>
+                <tabs:InstancesTabView />
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="tab-icon" Text="⬇️" />
+                        <TextBlock Text="Downloads" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+                <tabs:DownloadsTabView />
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="tab-icon" Text="☕" />
+                        <TextBlock Text="Java" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+                <tabs:JavaTabView />
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Classes="tab-icon" Text="⚙️" />
+                        <TextBlock Text="Configurações" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+                <tabs:SettingsTabView />
+            </TabItem>
+        </TabControl>
 
         <!-- Barra de status inferior -->
-        <Border Grid.Row="3" BorderBrush="#DDDDDD" BorderThickness="0,1,0,0" Padding="10,4">
+        <Border Grid.Row="3"
+                Background="{DynamicResource RdvexSurfaceBrush}"
+                BorderBrush="{DynamicResource RdvexBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="10,4">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="{Binding OperationStatus}"
+                           Classes="muted"
                            FontSize="12"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"
@@ -203,12 +101,14 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" Margin="12,0,0,0">
                     <TextBlock Text="{Binding InstallStatus}"
                                IsVisible="{Binding IsInstalling}"
+                               Classes="muted"
                                FontSize="12"
                                MaxWidth="320"
                                TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                     <TextBlock Text="Lançando..."
                                IsVisible="{Binding IsLaunching}"
+                               Classes="muted"
                                FontSize="12"
                                VerticalAlignment="Center" />
                 </StackPanel>

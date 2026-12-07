@@ -14,13 +14,40 @@ public sealed record InstanceLaunchContext
     public required LauncherManifest Manifest { get; init; }
     public string? JavaPath { get; init; }
     public string? AdditionalArguments { get; init; }
+
+    /// <summary>Atalho legado: define -Xmx e -Xms = metade. Os campos Min/Max tem precedencia.</summary>
     public int? MemoryMb { get; init; }
+
+    /// <summary>Memoria inicial da JVM (-Xms), em MB. Nulo usa o atalho <see cref="MemoryMb"/> ou omite.</summary>
+    public int? MinimumMemoryMb { get; init; }
+
+    /// <summary>Memoria maxima da JVM (-Xmx), em MB. Nulo usa o atalho <see cref="MemoryMb"/> ou omite.</summary>
+    public int? MaximumMemoryMb { get; init; }
 
     public void Validate()
     {
         ArgumentException.ThrowIfNullOrEmpty(InstanceId);
         ArgumentException.ThrowIfNullOrEmpty(InstanceName);
         ArgumentNullException.ThrowIfNull(Manifest);
+
+        ValidateMemory(nameof(MemoryMb), MemoryMb);
+        ValidateMemory(nameof(MinimumMemoryMb), MinimumMemoryMb);
+        ValidateMemory(nameof(MaximumMemoryMb), MaximumMemoryMb);
+
+        if (MinimumMemoryMb is { } minimum && MaximumMemoryMb is { } maximum && minimum > maximum)
+        {
+            throw new ArgumentException(
+                $"Memoria minima ({minimum} MB) nao pode ser maior que a maxima ({maximum} MB).",
+                nameof(MinimumMemoryMb));
+        }
+    }
+
+    private static void ValidateMemory(string name, int? value)
+    {
+        if (value is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(name, value, "Memoria deve ser positiva em MB.");
+        }
     }
 }
 

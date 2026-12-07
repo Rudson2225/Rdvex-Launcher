@@ -143,7 +143,9 @@ public sealed class LaunchService : ILaunchService, IDisposable
                     mainClass,
                     context.Manifest,
                     context.AdditionalArguments,
-                    context.MemoryMb);
+                    context.MemoryMb,
+                    context.MinimumMemoryMb,
+                    context.MaximumMemoryMb);
 
                 var environment = BuildEnvironment(javaRuntime, instanceDirectory);
 
@@ -717,20 +719,22 @@ public sealed class LaunchService : ILaunchService, IDisposable
         string mainClass,
         LauncherManifest manifest,
         string? additionalArguments,
-        int? memoryMb)
+        int? memoryMb,
+        int? minimumMemoryMb,
+        int? maximumMemoryMb)
     {
-        var args = new List<string>
-        {
-            "-cp",
-            string.Join(Path.PathSeparator.ToString(), classpath),
-            mainClass,
-        };
+        var args = new List<string>();
+        var extraArgs = string.IsNullOrWhiteSpace(additionalArguments)
+            ? Array.Empty<string>()
+            : additionalArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var (jvmOptions, programArguments) = SplitAdditionalArguments(extraArgs);
 
-        if (memoryMb.HasValue && memoryMb.Value > 0)
-        {
-            args.Insert(0, $"-Xmx{memoryMb.Value}m");
-            args.Insert(1, $"-Xms{memoryMb.Value / 2}m");
-        }
+        AppendMemoryArguments(args, memoryMb, minimumMemoryMb, maximumMemoryMb, jvmOptions);
+        args.AddRange(jvmOptions);
+
+        args.Add("-cp");
+        args.Add(string.Join(Path.PathSeparator.ToString(), classpath));
+        args.Add(mainClass);
 
         args.Add("--gameDir");
         args.Add("."); // working directory is already set to instance directory
@@ -741,14 +745,67 @@ public sealed class LaunchService : ILaunchService, IDisposable
         args.Add("--versionType");
         args.Add($"Rdvex {manifest.Loader} {manifest.LoaderVersion ?? "unknown"}");
 
-        if (!string.IsNullOrWhiteSpace(additionalArguments))
-        {
-            var extraArgs = additionalArguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            args.AddRange(extraArgs);
-        }
+        args.AddRange(programArguments);
 
         return args;
     }
+
+    /// <summary>
+    /// -X/-D sao opcoes da JVM e so sao lidas antes da main class; o resto e
+    /// argumento do jogo e pertence ao depois dela.
+    /// </summary>
+    private static (List<string> JvmOptions, List<string> ProgramArguments) SplitAdditionalArguments(
+        IReadOnlyList<string> extraArgs)
+    {
+        var jvmOptions = new List<string>();
+        var programArguments = new List<string>();
+
+        foreach (var argument in extraArgs)
+        {
+            if (argument.StartsWith("-X", StringComparison.OrdinalIgnoreCase) ||
+                argument.StartsWith("-D", StringComparison.OrdinalIgnoreCase))
+            {
+                jvmOptions.Add(argument);
+            }
+            else
+            {
+                programArguments.Add(argument);
+            }
+        }
+
+        return (jvmOptions, programArguments);
+    }
+
+    /// <summary>
+    /// -Xms/-Xmx antes da main class, de onde a JVM os le. Precedencia:
+    /// Minimum/MaximumMemoryMb &gt; MemoryMb legado. Se o usuario ja passou o
+    /// mesmo flag em <paramref name="extraArgs"/>, o valor dele vence — so o
+    /// flag ausente e preenchido.
+    /// </summary>
+    private static void AppendMemoryArguments(
+        List<string> args,
+        int? memoryMb,
+        int? minimumMemoryMb,
+        int? maximumMemoryMb,
+        IReadOnlyList<string> extraArgs)
+    {
+        var legacy = memoryMb is > 0 ? memoryMb : null;
+        var minimum = minimumMemoryMb is > 0 ? minimumMemoryMb : legacy / 2;
+        var maximum = maximumMemoryMb is > 0 ? maximumMemoryMb : legacy;
+
+        if (minimum is { } minValue && !HasJvmOption(extraArgs, "-Xms"))
+        {
+            args.Add($"-Xms{minValue}M");
+        }
+
+        if (maximum is { } maxValue && !HasJvmOption(extraArgs, "-Xmx"))
+        {
+            args.Add($"-Xmx{maxValue}M");
+        }
+    }
+
+    private static bool HasJvmOption(IReadOnlyList<string> args, string prefix) =>
+        args.Any(arg => arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 
     private static Dictionary<string, string> BuildEnvironment(JavaRuntime javaRuntime, string instanceDirectory)
     {
