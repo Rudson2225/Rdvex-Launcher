@@ -55,14 +55,16 @@ impl Default for LaunchOptions {
 
 /// Contents of `<instance>/instance.lock`, matching the C# `InstanceLock`.
 ///
-/// `started_at_utc` is milliseconds since the Unix epoch.
+/// `started_at_utc` is an ISO 8601 timestamp with 7 fractional digits and a
+/// `+00:00` offset, the exact shape `System.Text.Json` writes for a
+/// `DateTimeOffset` (the C# reader rejects anything else as a corrupt lock).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstanceLock {
     pub schema_version: u32,
     pub pid: i32,
     pub instance_id: String,
-    pub started_at_utc: i64,
+    pub started_at_utc: String,
     pub executable_path: String,
 }
 
@@ -72,7 +74,7 @@ impl InstanceLock {
             schema_version: LOCK_SCHEMA_VERSION,
             pid,
             instance_id: instance_id.to_string(),
-            started_at_utc: now_millis(),
+            started_at_utc: format_iso8601_utc(SystemTime::now()),
             executable_path: executable_path.to_string_lossy().into_owned(),
         }
     }
@@ -94,7 +96,7 @@ impl InstanceLock {
                 self.instance_id
             );
         }
-        if self.started_at_utc <= 0 {
+        if self.started_at_utc.trim().is_empty() {
             bail!("instance.lock without startedAtUtc");
         }
         if self.executable_path.trim().is_empty() {
@@ -126,6 +128,8 @@ pub fn launch(data_dir: &Path, instance_id: &str, options: &LaunchOptions) -> Re
             instance_dir.display()
         );
     }
+
+    ensure_not_running(&instance_dir, instance_id)?;
 
     let java = resolve_java(manifest.java_major_version, options.java_path.as_deref())?;
     let classpath = classpath_to_string(&build_classpath(&minecraft_dir));
@@ -439,10 +443,67 @@ fn remove_lock_if_owned(instance_dir: &Path, pid: i32) {
     }
 }
 
-fn now_millis() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_millis() as i64)
+/// Refuses to launch over a live JVM. A corrupt lock is not proof of anything,
+/// so it is reported and the launch proceeds (same trade-off as the C# service).
+fn ensure_not_running(instance_dir: &Path, instance_id: &str) -> Result<()> {
+    match read_lock(instance_dir) {
+        Ok(Some(lock)) if lock.pid > 1 && u32::try_from(lock.pid).is_ok_and(is_alive) => {
+            bail!(
+                "Instance '{instance_id}' is already running (pid {}).",
+                lock.pid
+            );
+        }
+        Ok(_) => Ok(()),
+        Err(error) => {
+            eprintln!(
+                "warning: ignoring unreadable {}: {error:#}",
+                lock_path(instance_dir).display()
+            );
+            Ok(())
+        }
+    }
+}
+
+/// ISO 8601 UTC with 7 fractional digits and `+00:00`, matching .NET's
+/// `DateTimeOffset` "O" format.
+fn format_iso8601_utc(time: SystemTime) -> String {
+    let duration = time.duration_since(UNIX_EPOCH).unwrap_or_default();
+    let seconds = duration.as_secs();
+    let days = i64::try_from(seconds / 86_400).unwrap_or(0);
+    let time_of_day = seconds % 86_400;
+    let (year, month, day) = civil_from_days(days);
+    let fraction = duration.subsec_nanos() / 100;
+
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{fraction:07}+00:00",
+        time_of_day / 3600,
+        (time_of_day % 3600) / 60,
+        time_of_day % 60
+    )
+}
+
+/// Days since 1970-01-01 to a civil date (Howard Hinnant's `civil_from_days`).
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let shifted = days + 719_468;
+    let era = if shifted >= 0 {
+        shifted
+    } else {
+        shifted - 146_096
+    } / 146_097;
+    let day_of_era = (shifted - era * 146_097) as u64;
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let year = year_of_era as i64 + era * 400;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_prime = (5 * day_of_year + 2) / 153;
+    let day = (day_of_year - (153 * month_prime + 2) / 5 + 1) as u32;
+    let month = if month_prime < 10 {
+        month_prime + 3
+    } else {
+        month_prime - 9
+    } as u32;
+
+    (if month <= 2 { year + 1 } else { year }, month, day)
 }
 
 fn wait_for_exit(pid: u32, timeout: Duration) -> bool {
@@ -637,18 +698,76 @@ mod tests {
             schema_version: LOCK_SCHEMA_VERSION,
             pid: 4242,
             instance_id: "inst-1".to_string(),
-            started_at_utc: 1_700_000_000_000,
+            started_at_utc: "2026-12-07T06:05:00.0000000+00:00".to_string(),
             executable_path: "/usr/bin/java".to_string(),
         };
 
         write_lock(&temp.0, &lock).unwrap();
 
         let raw = fs::read_to_string(lock_path(&temp.0)).unwrap();
-        assert!(raw.contains("\"schemaVersion\""));
+        assert!(raw.contains("\"schemaVersion\": 1"));
         assert!(raw.contains("\"instanceId\""));
-        assert!(raw.contains("\"startedAtUtc\""));
+        assert!(raw.contains("\"startedAtUtc\": \"2026-12-07T06:05:00.0000000+00:00\""));
         assert!(raw.contains("\"executablePath\""));
         assert_eq!(read_lock(&temp.0).unwrap(), Some(lock));
+    }
+
+    #[test]
+    fn started_at_utc_matches_dotnet_o_format() {
+        assert_eq!(
+            format_iso8601_utc(UNIX_EPOCH),
+            "1970-01-01T00:00:00.0000000+00:00"
+        );
+        assert_eq!(
+            format_iso8601_utc(UNIX_EPOCH + Duration::from_secs(1_700_000_000)),
+            "2023-11-14T22:13:20.0000000+00:00"
+        );
+        assert_eq!(
+            format_iso8601_utc(
+                UNIX_EPOCH + Duration::from_secs(1_700_000_000) + Duration::from_nanos(123_456_789)
+            ),
+            "2023-11-14T22:13:20.1234567+00:00"
+        );
+    }
+
+    #[test]
+    fn csharp_lock_json_deserializes() {
+        let json = r#"{
+  "schemaVersion": 1,
+  "pid": 4242,
+  "instanceId": "inst-1",
+  "startedAtUtc": "2026-12-07T06:05:00.0000000+00:00",
+  "executablePath": "/usr/bin/java"
+}"#;
+        let lock: InstanceLock = serde_json::from_str(json).unwrap();
+        lock.validate().unwrap();
+        assert_eq!(lock.started_at_utc, "2026-12-07T06:05:00.0000000+00:00");
+    }
+
+    #[test]
+    fn launch_refuses_live_instance_lock() {
+        let temp = TempDir::new("running");
+        let instance_dir = paths::instance_dir(&temp.0, "busy");
+        fs::create_dir_all(&instance_dir).unwrap();
+
+        let pid = i32::try_from(std::process::id()).unwrap();
+        let lock = InstanceLock::new(pid, "busy", Path::new("java"));
+        write_lock(&instance_dir, &lock).unwrap();
+
+        let error = ensure_not_running(&instance_dir, "busy").unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("Instance 'busy' is already running (pid {pid}).")
+        );
+    }
+
+    #[test]
+    fn unreadable_instance_lock_does_not_block_launch() {
+        let temp = TempDir::new("corruptlock");
+        let instance_dir = paths::instance_dir(&temp.0, "broken");
+        write_file(&instance_dir.join(LOCK_FILE_NAME), "{not json");
+
+        ensure_not_running(&instance_dir, "broken").unwrap();
     }
 
     #[test]
@@ -656,7 +775,7 @@ mod tests {
         let temp = TempDir::new("badlock");
         write_file(
             &temp.0.join(LOCK_FILE_NAME),
-            r#"{"schemaVersion":1,"pid":0,"instanceId":"x","startedAtUtc":1,"executablePath":"java"}"#,
+            r#"{"schemaVersion":1,"pid":0,"instanceId":"x","startedAtUtc":"2026-12-07T06:05:00.0000000+00:00","executablePath":"java"}"#,
         );
         assert!(read_lock(&temp.0).is_err());
     }
