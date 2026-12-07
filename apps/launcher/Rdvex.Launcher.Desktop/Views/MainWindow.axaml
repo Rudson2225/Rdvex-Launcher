@@ -168,6 +168,7 @@
         <!-- Conteúdo: painéis + instâncias à esquerda; ações contextuais à direita. -->
         <Grid Grid.Row="2" ColumnDefinitions="*,80">
             <ScrollViewer Grid.Column="0"
+                          Margin="0,0,8,0"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="24,18" Spacing="18">
@@ -284,8 +285,9 @@
             <!-- WideBar: ações da instância selecionada. -->
             <Border Grid.Column="1"
                     Classes="widebar"
+                    BorderThickness="1,0,0,0"
                     IsVisible="{Binding HasSelection}">
-                <StackPanel Spacing="2">
+                <StackPanel Spacing="2" Margin="0,0,0,8">
                     <Button Classes="widebar"
                             ToolTip.Tip="Jogar"
                             Command="{Binding LaunchInstanceCommand}"
