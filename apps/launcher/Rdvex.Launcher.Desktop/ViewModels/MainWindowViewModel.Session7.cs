@@ -317,10 +317,10 @@ public partial class MainWindowViewModel
     {
         if (SupportsQuickPlayMultiplayer(minecraftVersion))
         {
-            return $"--quickPlayMultiplayer \"{host}:{port}\"";
+            return $"--quickPlayMultiplayer {host}:{port}";
         }
 
-        return $"--server \"{host}\" --port {port.ToString(CultureInfo.InvariantCulture)}";
+        return $"--server {host} --port {port.ToString(CultureInfo.InvariantCulture)}";
     }
 
     internal static bool SupportsQuickPlayMultiplayer(string? minecraftVersion)
