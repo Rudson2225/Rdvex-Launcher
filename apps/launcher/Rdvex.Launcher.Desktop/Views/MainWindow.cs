@@ -43,9 +43,37 @@ public partial class MainWindow : Window
 
     private void OnExitClick(object? sender, RoutedEventArgs e) => Close();
 
-    // Stubs da sessão 7: a próxima rodada liga estes botões aos fluxos reais.
-    private void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
+        if (DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
+
+        var dialog = new SettingsWindow(viewModel);
+        await dialog.ShowDialog<bool>(this);
+    }
+
+    private async void OnDownloadsClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
+
+        var dialog = new DownloadsWindow(viewModel);
+        await dialog.ShowDialog(this);
+    }
+
+    private async void OnJavaClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
+
+        var dialog = new JavaWindow(viewModel);
+        await dialog.ShowDialog(this);
     }
 
     private async void OnEditClick(object? sender, RoutedEventArgs e)

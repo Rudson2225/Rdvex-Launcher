@@ -1,0 +1,128 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.SettingsWindow"
+    x:DataType="vm:MainWindowViewModel"
+    Title="Configurações"
+    Width="400"
+    Height="300"
+    CanResize="False"
+    SizeToContent="Manual"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner"
+    Background="#2B2B2B">
+
+    <Grid RowDefinitions="*,Auto">
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="12" Spacing="10">
+                <!-- Memória RAM -->
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="card-title" Text="Memória RAM" />
+                    <Grid ColumnDefinitions="Auto,*,Auto"
+                          RowDefinitions="Auto,Auto"
+                          ColumnSpacing="8">
+                        <TextBlock Text="Mín."
+                                   VerticalAlignment="Center" />
+                        <Slider Grid.Column="1"
+                                Minimum="1"
+                                Maximum="16"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                Value="{Binding MinRamGb, Mode=TwoWay}" />
+                        <TextBlock Grid.Column="2"
+                                   Classes="muted"
+                                   MinWidth="60"
+                                   Text="{Binding MinRamLabel}"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center" />
+
+                        <TextBlock Grid.Row="1"
+                                   Text="Máx."
+                                   VerticalAlignment="Center" />
+                        <Slider Grid.Row="1"
+                                Grid.Column="1"
+                                Minimum="1"
+                                Maximum="16"
+                                TickFrequency="1"
+                                IsSnapToTickEnabled="True"
+                                Value="{Binding MaxRamGb, Mode=TwoWay}" />
+                        <TextBlock Grid.Row="1"
+                                   Grid.Column="2"
+                                   Classes="muted"
+                                   MinWidth="60"
+                                   Text="{Binding MaxRamLabel}"
+                                   TextAlignment="Right"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- Java -->
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="card-title" Text="Java" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <ComboBox x:Name="JavaComboBox"
+                                  ItemsSource="{Binding JavaRuntimes}"
+                                  SelectedItem="{Binding SelectedJavaRuntime, Mode=TwoWay}"
+                                  PlaceholderText="Automático"
+                                  HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:JavaRuntimeItemViewModel">
+                                    <TextBlock Text="{Binding DisplayText}"
+                                               TextTrimming="CharacterEllipsis"
+                                               ToolTip.Tip="{Binding DisplayText}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Grid.Column="1"
+                                Classes="secondary"
+                                Content="Selecionar..."
+                                Click="OnSelectJavaClick" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- Diretório de dados -->
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="card-title" Text="Diretório de dados" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="DataDirectoryBox"
+                                 TextWrapping="NoWrap" />
+                        <Button Grid.Column="1"
+                                Classes="secondary"
+                                Content="Alterar"
+                                Click="OnChangeDataDirectoryClick" />
+                    </Grid>
+                </StackPanel>
+
+                <!-- Sobre -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="card-title" Text="Sobre" />
+                        <TextBlock Classes="muted" Text="{Binding AppVersionText}" />
+                    </StackPanel>
+                    <Button Grid.Column="1"
+                            Classes="link"
+                            Content="GitHub"
+                            Command="{Binding OpenGitHubCommand}"
+                            VerticalAlignment="Center" />
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8"
+                    Margin="12">
+            <Button Classes="secondary"
+                    Width="100"
+                    Content="Cancelar"
+                    Click="OnCancelClick" />
+            <Button Classes="primary"
+                    Width="100"
+                    Content="OK"
+                    Click="OnOkClick" />
+        </StackPanel>
+    </Grid>
+</Window>

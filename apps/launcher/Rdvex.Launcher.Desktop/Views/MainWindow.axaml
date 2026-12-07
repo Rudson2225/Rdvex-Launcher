@@ -76,24 +76,12 @@
                         <Button.Flyout>
                             <Flyout Placement="BottomEdgeAlignedLeft">
                                 <StackPanel Width="190" Spacing="2">
-                                    <Button Classes="menu-item" IsEnabled="False">
-                                        <Grid ColumnDefinitions="*,Auto" Width="160">
-                                            <TextBlock Text="Downloads" />
-                                            <TextBlock Grid.Column="1"
-                                                       Classes="muted"
-                                                       FontSize="11"
-                                                       Text="em breve" />
-                                        </Grid>
-                                    </Button>
-                                    <Button Classes="menu-item" IsEnabled="False">
-                                        <Grid ColumnDefinitions="*,Auto" Width="160">
-                                            <TextBlock Text="Java" />
-                                            <TextBlock Grid.Column="1"
-                                                       Classes="muted"
-                                                       FontSize="11"
-                                                       Text="em breve" />
-                                        </Grid>
-                                    </Button>
+                                    <Button Classes="menu-item"
+                                            Content="Downloads"
+                                            Click="OnDownloadsClick" />
+                                    <Button Classes="menu-item"
+                                            Content="Java"
+                                            Click="OnJavaClick" />
                                     <Border Height="1"
                                             Margin="4,4"
                                             Background="{DynamicResource RdvexBorderBrush}" />
