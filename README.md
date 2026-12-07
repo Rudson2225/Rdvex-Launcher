@@ -34,7 +34,7 @@ Tema dark fixo com destaque verde.
 
 - .NET 10, Avalonia UI
 - DI + adapters por plataforma (Linux/Windows/macOS)
-- 630 tests, CI verde (3 SOs + VM test)
+- 720 tests, CI verde (3 SOs + VM test)
 
 ## Run
 
