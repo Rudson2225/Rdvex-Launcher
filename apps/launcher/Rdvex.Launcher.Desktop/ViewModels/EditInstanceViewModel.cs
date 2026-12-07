@@ -311,7 +311,7 @@ public partial class EditInstanceViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRemoveMod))]
     private async Task RemoveMod(ModItemViewModel? mod)
     {
         if (IsBusy)
@@ -433,6 +433,15 @@ public partial class EditInstanceViewModel : ObservableObject
             EndBusy();
         }
     }
+
+    partial void OnIsBusyChanged(bool value) =>
+        RemoveModCommand.NotifyCanExecuteChanged();
+
+    partial void OnSelectedModChanged(ModItemViewModel? value) =>
+        RemoveModCommand.NotifyCanExecuteChanged();
+
+    private bool CanRemoveMod(ModItemViewModel? mod) =>
+        !IsBusy && (mod ?? SelectedMod) is { IsManaged: false };
 
     partial void OnMinRamMbChanged(int value)
     {

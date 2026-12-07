@@ -5,10 +5,12 @@ using Microsoft.Extensions.Logging;
 using Rdvex.Launcher.Core.Abstractions;
 using Rdvex.Launcher.Core.Abstractions.Accounts;
 using Rdvex.Launcher.Core.Abstractions.Api;
+using Rdvex.Launcher.Core.Abstractions.Instances;
 using Rdvex.Launcher.Core.Abstractions.News;
 using Rdvex.Launcher.Core.Abstractions.Servers;
 using Rdvex.Launcher.Core.Abstractions.Settings;
 using Rdvex.Launcher.Core.Api;
+using Rdvex.Launcher.Core.Application.Instances;
 using Rdvex.Launcher.Core.Application.Manifests;
 using Rdvex.Launcher.Core.Domain.Events;
 using Rdvex.Launcher.Core.Infrastructure.Downloads;
@@ -16,6 +18,7 @@ using Rdvex.Launcher.Core.Infrastructure.Events;
 using Rdvex.Launcher.Core.Infrastructure.FileSystem;
 using Rdvex.Launcher.Core.Infrastructure.Hashing;
 using Rdvex.Launcher.Core.Infrastructure.Http;
+using Rdvex.Launcher.Core.Infrastructure.Instances;
 using Rdvex.Launcher.Core.Infrastructure.Logging;
 using Rdvex.Launcher.Core.Infrastructure.News;
 using Rdvex.Launcher.Core.Infrastructure.Paths;
@@ -108,6 +111,19 @@ internal static class LauncherServices
                 null,
                 sp.GetRequiredService<ILauncherLog>());
         });
+
+        // Preferencias e mods por instancia, usados pelo modal "Editar instancia".
+        services.AddSingleton<IInstanceSettingsStore, JsonInstanceSettingsStore>();
+        services.AddSingleton(sp => new InstanceStore(
+            sp.GetRequiredService<IPathProvider>(),
+            sp.GetRequiredService<IFileSystem>(),
+            sp.GetRequiredService<ManifestService>(),
+            sp.GetRequiredService<ILauncherLog>()));
+        services.AddSingleton<IInstanceModsService>(sp => new InstanceModsService(
+            sp.GetRequiredService<InstanceStore>(),
+            sp.GetRequiredService<IFileSystem>(),
+            sp.GetRequiredService<HttpClient>(),
+            sp.GetRequiredService<ILauncherLog>()));
 
         // LauncherCore - singleton
         services.AddSingleton<LauncherCore>(sp =>
