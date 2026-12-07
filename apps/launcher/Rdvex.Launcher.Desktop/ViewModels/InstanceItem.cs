@@ -288,22 +288,16 @@ public partial class MainWindowViewModel : ObservableObject
 
         try
         {
+            var launchContext = await BuildLaunchContextAsync(item, additionalArguments: null);
+            if (launchContext is null)
+            {
+                return;
+            }
+
             IsLaunching = true;
             OperationStatus = "Lançando: " + item.Name;
             OperationProgress = 0;
             IsOperationRunning = true;
-
-            var launchContext = new Rdvex.Launcher.Core.Application.Instances.InstanceLaunchContext
-            {
-                InstanceId = item.Manifest.InstanceId,
-                InstanceName = item.Manifest.InstanceName,
-                Manifest = item.Manifest,
-                // JavaPath espera o executável; a versão exigida já vem do manifest.
-                JavaPath = SelectedJavaRuntime?.ExecutablePath ?? _settings.JavaExecutableOverride,
-                AdditionalArguments = null,
-                MinimumMemoryMb = MbFromGb(MinRamGb),
-                MaximumMemoryMb = MbFromGb(MaxRamGb),
-            };
 
             var launchResult = await _core.LaunchAsync(item.Manifest.InstanceId, launchContext, CancellationToken.None);
 
@@ -364,8 +358,9 @@ public partial class MainWindowViewModel : ObservableObject
 
     public record VersionItem(string Id, string Name, string MinecraftVersion, string? LoaderVersion);
 
+    /// <summary>Recarrega a lista do disco preservando o estado de carregamento.</summary>
     [RelayCommand]
-    private async Task ReloadInstancesAsync()
+    public async Task ReloadInstancesAsync()
     {
         BeginLoading();
         try

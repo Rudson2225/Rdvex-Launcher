@@ -326,6 +326,7 @@
 
                     <Button Classes="widebar"
                             ToolTip.Tip="Editar"
+                            IsEnabled="{Binding !IsOperationRunning}"
                             Click="OnEditClick">
                         <StackPanel Spacing="2" HorizontalAlignment="Center">
                             <TextBlock Classes="icon"
@@ -338,6 +339,7 @@
 
                     <Button Classes="widebar"
                             ToolTip.Tip="Copiar"
+                            IsEnabled="{Binding !IsOperationRunning}"
                             Click="OnCopyClick">
                         <StackPanel Spacing="2" HorizontalAlignment="Center">
                             <TextBlock Classes="icon"
@@ -363,6 +365,7 @@
 
                     <Button Classes="widebar danger"
                             ToolTip.Tip="Excluir"
+                            IsEnabled="{Binding !IsOperationRunning}"
                             Click="OnDeleteClick">
                         <StackPanel Spacing="2" HorizontalAlignment="Center">
                             <TextBlock Classes="icon"
