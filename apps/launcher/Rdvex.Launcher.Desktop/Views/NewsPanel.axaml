@@ -1,0 +1,21 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="Rdvex.Launcher.Desktop.Views.NewsPanel">
+
+    <StackPanel Spacing="8">
+        <TextBlock Classes="section-title" Text="Notícias" />
+
+        <!-- Stub: sem fonte de notícias nesta rodada. -->
+        <Border Classes="card" Padding="14,12">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Nenhuma notícia por enquanto."
+                           FontWeight="SemiBold" />
+                <TextBlock Classes="muted"
+                           FontSize="12"
+                           Text="As novidades da comunidade aparecerão aqui."
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
