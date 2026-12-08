@@ -2,90 +2,195 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:vm="using:Rdvex.Launcher.Desktop.ViewModels"
+    xmlns:conv="using:Rdvex.Launcher.Desktop.Converters"
     x:Class="Rdvex.Launcher.Desktop.Views.ServersPanel"
     x:DataType="vm:MainWindowViewModel">
 
-    <StackPanel Spacing="8">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+    <UserControl.Resources>
+        <conv:DataUriToBitmapConverter x:Key="DataUriToBitmapConverter" />
+    </UserControl.Resources>
+
+    <StackPanel Spacing="12">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <TextBlock Classes="section-title" Text="Servidores" VerticalAlignment="Center" />
-            <Button Grid.Column="1" Classes="ghost" Content="Atualizar" Command="{Binding RefreshServersCommand}" />
+            <Button Grid.Column="1"
+                    Classes="secondary"
+                    Content="Atualizar"
+                    Command="{Binding RefreshServersCommand}"
+                    VerticalAlignment="Center" />
         </Grid>
 
-        <WrapPanel Orientation="Horizontal">
+        <!-- Filtros -->
+        <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
             <TextBox Width="220"
-                     Margin="0,0,8,8"
                      PlaceholderText="Filtrar por nome/host"
                      Text="{Binding ServerFilterText, UpdateSourceTrigger=PropertyChanged}" />
             <TextBox Width="140"
-                     Margin="0,0,8,8"
                      PlaceholderText="Versão"
                      Text="{Binding ServerVersionFilter, UpdateSourceTrigger=PropertyChanged}" />
-            <CheckBox Margin="0,0,8,8"
-                      VerticalAlignment="Center"
+            <CheckBox VerticalAlignment="Center"
                       IsChecked="{Binding OnlineOnly}"
                       Content="Somente online" />
         </WrapPanel>
 
-        <TextBlock Classes="muted" FontSize="12" Text="Carregando servidores..." IsVisible="{Binding IsServersLoading}" />
+        <StackPanel Spacing="6" IsVisible="{Binding IsServersLoading}">
+            <ProgressBar Height="3" IsIndeterminate="True" />
+            <TextBlock Classes="caption" Text="Carregando servidores..." />
+        </StackPanel>
 
-        <Border Classes="card" Padding="14,12" IsVisible="{Binding HasServersError}">
-            <StackPanel Spacing="8">
-                <TextBlock Text="{Binding ServersError}" TextWrapping="Wrap" />
-                <Button Classes="ghost" Content="Tentar novamente" Command="{Binding RefreshServersCommand}" HorizontalAlignment="Left" />
+        <Border Classes="card" IsVisible="{Binding HasServersError}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Não foi possível atualizar a lista" FontWeight="SemiBold" />
+                    <TextBlock Classes="caption" Text="{Binding ServersError}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1"
+                        Classes="secondary"
+                        Content="Tentar novamente"
+                        Command="{Binding RefreshServersCommand}"
+                        VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasNoServers}">
+            <StackPanel Spacing="6" Margin="0,8" HorizontalAlignment="Center">
+                <TextBlock Text="&#xF048B;"
+                           FontFamily="{DynamicResource MdiFont}"
+                           FontSize="30"
+                           Foreground="{DynamicResource RdvexTextMutedBrush}"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Nenhum servidor encontrado" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                <TextBlock Classes="caption" Text="Ajuste os filtros ou tente atualizar." HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
 
         <ItemsControl ItemsSource="{Binding Servers}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Spacing="8" />
+                    <WrapPanel Orientation="Horizontal"
+                               HorizontalAlignment="Stretch"
+                               ItemWidth="300"
+                               ItemSpacing="12"
+                               LineSpacing="12" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ServerStatusViewModel">
-                    <Border Classes="card" Padding="12">
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                            <StackPanel Width="12" VerticalAlignment="Top" Margin="0,4,0,0">
-                                <Ellipse Width="10" Height="10" Fill="#4CAF50" IsVisible="{Binding IsOnline}" />
-                                <Ellipse Width="10" Height="10" Fill="#D9534F" IsVisible="{Binding IsOffline}" />
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="1" Spacing="2">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="{Binding StatusText}" />
+                    <Border Classes="card"
+                            Width="300"
+                            Padding="0"
+                            CornerRadius="{DynamicResource RdvexRadiusLg}"
+                            ClipToBounds="True"
+                            VerticalAlignment="Top">
+                        <Grid RowDefinitions="96,Auto,Auto">
+                            <!-- Banner -->
+                            <Border Grid.Row="0" Height="96" ClipToBounds="True">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                        <GradientStop Offset="0" Color="#1B1E2B" />
+                                        <GradientStop Offset="1" Color="#2A1E4F" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Grid>
+                                    <TextBlock IsVisible="{Binding !HasIcon}"
+                                               Text="&#xF048B;"
+                                               FontFamily="{DynamicResource MdiFont}"
+                                               FontSize="34"
+                                               Foreground="{DynamicResource RdvexTextMutedBrush}"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center" />
+                                    <Image Source="{Binding IconDataUri, Converter={StaticResource DataUriToBitmapConverter}}"
+                                           IsVisible="{Binding HasIcon}"
+                                           Stretch="UniformToFill"
+                                           HorizontalAlignment="Stretch"
+                                           VerticalAlignment="Stretch" />
+                                    <TextBlock Text="&#xF04CE;"
+                                               FontFamily="{DynamicResource MdiFont}"
+                                               FontSize="16"
+                                               Foreground="{DynamicResource RdvexTextSecondaryBrush}"
+                                               Opacity="0.7"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Top"
+                                               Margin="0,8,10,0" />
                                 </Grid>
-                                <TextBlock Classes="muted" FontSize="12" Text="{Binding HostPort}" />
-                                <WrapPanel>
-                                    <TextBlock Classes="muted" FontSize="11" Text="{Binding PlayersText, StringFormat='Jogadores: {0}'}" Margin="0,0,10,0" />
-                                    <TextBlock Classes="muted" FontSize="11" Text="{Binding Version, StringFormat='Versão: {0}'}" Margin="0,0,10,0" />
-                                    <TextBlock Classes="muted" FontSize="11" Text="{Binding PingText, StringFormat='Ping: {0}'}" />
+                            </Border>
+
+                            <!-- Corpo -->
+                            <StackPanel Grid.Row="1" Margin="12,12,12,0" Spacing="6">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBlock Text="{Binding Name}"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               ToolTip.Tip="{Binding Name}" />
+                                    <Border Grid.Column="1"
+                                            Classes="badge"
+                                            Classes.online="{Binding IsOnline}"
+                                            Classes.offline="{Binding IsOffline}"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StatusText}" />
+                                    </Border>
+                                </Grid>
+
+                                <TextBlock Classes="caption"
+                                           Text="{Binding HostPort}"
+                                           TextTrimming="CharacterEllipsis" />
+
+                                <WrapPanel ItemSpacing="6" LineSpacing="2">
+                                    <TextBlock Classes="caption" Text="{Binding PlayersText}" />
+                                    <TextBlock Classes="caption" Text="·" />
+                                    <TextBlock Classes="caption" Text="{Binding PingText}" />
+                                    <TextBlock Classes="caption" Text="·" />
+                                    <TextBlock Classes="caption" Text="{Binding Version}" />
                                 </WrapPanel>
-                                <TextBlock Classes="muted"
+
+                                <TextBlock Text="{Binding Motd}"
+                                           IsVisible="{Binding HasMotd}"
                                            FontSize="11"
-                                           Text="{Binding Motd}"
+                                           Foreground="{DynamicResource RdvexTextSecondaryBrush}"
                                            TextWrapping="Wrap"
                                            MaxLines="2"
-                                           TextTrimming="CharacterEllipsis"
-                                           IsVisible="{Binding HasMotd}" />
+                                           TextTrimming="CharacterEllipsis" />
                             </StackPanel>
 
-                            <Button Grid.Column="2"
-                                    Classes="accent"
-                                    VerticalAlignment="Center"
-                                    Content="Conectar"
-                                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ConnectServerCommand}"
-                                    CommandParameter="{Binding}" />
+                            <!-- Rodapé -->
+                            <Grid Grid.Row="2" Margin="12" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Button Classes="primary"
+                                        Content="Entrar"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Center"
+                                        Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ConnectServerCommand}"
+                                        CommandParameter="{Binding}"
+                                        IsEnabled="{Binding IsOnline}" />
+                                <Button Grid.Column="1"
+                                        Classes="secondary"
+                                        Content="Copiar IP"
+                                        Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).CopyServerAddressCommand}"
+                                        CommandParameter="{Binding}" />
+                            </Grid>
                         </Grid>
                     </Border>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
-        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
-            <Button Classes="ghost" Content="Anterior" Command="{Binding PreviousServersPageCommand}" IsVisible="{Binding HasPreviousServersPage}" />
-            <TextBlock Grid.Column="1" Classes="muted" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding ServersPageText}" />
-            <Button Grid.Column="2" Classes="ghost" Content="Próxima" Command="{Binding NextServersPageCommand}" IsVisible="{Binding HasNextServersPage}" />
+        <!-- Paginação -->
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,4,0,0">
+            <Button Classes="secondary"
+                    Content="Anterior"
+                    Command="{Binding PreviousServersPageCommand}"
+                    IsVisible="{Binding HasPreviousServersPage}" />
+            <TextBlock Grid.Column="1"
+                       Classes="caption"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Text="{Binding ServersPageText}" />
+            <Button Grid.Column="2"
+                    Classes="secondary"
+                    Content="Próxima"
+                    Command="{Binding NextServersPageCommand}"
+                    IsVisible="{Binding HasNextServersPage}" />
         </Grid>
     </StackPanel>
 </UserControl>

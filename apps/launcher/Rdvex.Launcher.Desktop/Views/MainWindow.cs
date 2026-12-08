@@ -1,24 +1,43 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
-using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Rdvex.Launcher.Core.Abstractions.Instances;
 using Rdvex.Launcher.Core.Abstractions.Settings;
 using Rdvex.Launcher.Core.Api;
 using Rdvex.Launcher.Desktop.ViewModels;
+using Rdvex.Launcher.Desktop.Views.Shell;
 
 namespace Rdvex.Launcher.Desktop.Views;
 
 public partial class MainWindow : Window
 {
+    private readonly SidebarView _sidebar;
+    private readonly ScrollViewer _contentScroll;
+    private readonly StackPanel _serversSection;
+    private readonly StackPanel _instancesSection;
+    private readonly ListBox _instancesList;
+
+    private bool _syncingNav;
+    private int _lastSectionIndex;
+
     public MainWindow()
     {
         InitializeComponent();
+
+        _sidebar = Require<SidebarView>("Sidebar");
+        _contentScroll = Require<ScrollViewer>("ContentScroll");
+        _serversSection = Require<StackPanel>("ServersSection");
+        _instancesSection = Require<StackPanel>("InstancesSection");
+        _instancesList = Require<ListBox>("InstancesList");
+
         Opened += OnOpened;
         Closed += OnClosed;
     }
@@ -27,6 +46,10 @@ public partial class MainWindow : Window
     {
         AvaloniaXamlLoader.Load(this);
     }
+
+    private T Require<T>(string name) where T : Control =>
+        this.FindControl<T>(name)
+        ?? throw new InvalidOperationException($"Controle '{name}' ausente em MainWindow.axaml.");
 
     private async void OnOpened(object? sender, EventArgs e)
     {
@@ -41,42 +64,154 @@ public partial class MainWindow : Window
         (DataContext as IDisposable)?.Dispose();
     }
 
-    private void OnExitClick(object? sender, RoutedEventArgs e) => Close();
-
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private async void OnNavSelected(object? sender, int index)
     {
-        if (DataContext is not MainWindowViewModel viewModel)
+        if (_syncingNav || DataContext is not MainWindowViewModel viewModel)
         {
             return;
         }
 
-        var dialog = new SettingsWindow(viewModel);
-        await dialog.ShowDialog<bool>(this);
+        switch (index)
+        {
+            case 0:
+                _lastSectionIndex = 0;
+                _contentScroll.Offset = new Vector(0, 0);
+                break;
+
+            case 1:
+                _lastSectionIndex = 1;
+                _instancesSection.BringIntoView();
+                break;
+
+            case 3:
+                _lastSectionIndex = 3;
+                _serversSection.BringIntoView();
+                break;
+
+            case 2:
+                await ShowNewInstanceAsync(viewModel);
+                RestoreSectionSelection();
+                break;
+
+            case 4:
+                await new DownloadsWindow(viewModel).ShowDialog(this);
+                RestoreSectionSelection();
+                break;
+
+            case 5:
+                await new JavaWindow(viewModel).ShowDialog(this);
+                RestoreSectionSelection();
+                break;
+
+            case 6:
+                await new SettingsWindow(viewModel).ShowDialog<bool>(this);
+                RestoreSectionSelection();
+                break;
+        }
     }
 
-    private async void OnDownloadsClick(object? sender, RoutedEventArgs e)
+    private async void OnNewInstanceRequested(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel)
         {
             return;
         }
 
-        var dialog = new DownloadsWindow(viewModel);
+        await ShowNewInstanceAsync(viewModel);
+        RestoreSectionSelection();
+    }
+
+    private async void OnNewInstanceClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel)
+        {
+            return;
+        }
+
+        await ShowNewInstanceAsync(viewModel);
+        RestoreSectionSelection();
+    }
+
+    private async Task ShowNewInstanceAsync(MainWindowViewModel viewModel)
+    {
+        var dialog = new NewInstanceWindow(viewModel);
         await dialog.ShowDialog(this);
     }
 
-    private async void OnJavaClick(object? sender, RoutedEventArgs e)
+    private void RestoreSectionSelection()
     {
-        if (DataContext is not MainWindowViewModel viewModel)
+        _syncingNav = true;
+        try
+        {
+            _sidebar.Select(_lastSectionIndex);
+        }
+        finally
+        {
+            _syncingNav = false;
+        }
+    }
+
+    private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel viewModel || IsTextInputFocused())
         {
             return;
         }
 
-        var dialog = new JavaWindow(viewModel);
-        await dialog.ShowDialog(this);
+        switch (e.Key)
+        {
+            case Key.F5:
+                e.Handled = true;
+                if (viewModel.ReloadInstancesCommand.CanExecute(null))
+                {
+                    await viewModel.ReloadInstancesCommand.ExecuteAsync(null);
+                }
+
+                if (viewModel.RefreshServersCommand.CanExecute(null))
+                {
+                    await viewModel.RefreshServersCommand.ExecuteAsync(null);
+                }
+
+                if (viewModel.RefreshNewsCommand.CanExecute(null))
+                {
+                    await viewModel.RefreshNewsCommand.ExecuteAsync(null);
+                }
+                break;
+
+            case Key.N when e.KeyModifiers.HasFlag(KeyModifiers.Control):
+                e.Handled = true;
+                await ShowNewInstanceAsync(viewModel);
+                RestoreSectionSelection();
+                break;
+
+            case Key.Delete when viewModel.SelectedInstance is not null:
+                e.Handled = true;
+                OnDeleteClick(this, EventArgs.Empty);
+                break;
+
+            case Key.Escape:
+                e.Handled = true;
+                viewModel.SelectedInstance = null;
+                FocusManager?.Focus(null, NavigationMethod.Unspecified, KeyModifiers.None);
+                break;
+
+            case Key.Enter when _instancesList.IsKeyboardFocusWithin
+                                && viewModel.SelectedInstance is { } selected
+                                && viewModel.LaunchInstanceCommand.CanExecute(selected):
+                e.Handled = true;
+                await viewModel.LaunchInstanceCommand.ExecuteAsync(selected);
+                break;
+        }
     }
 
-    private async void OnEditClick(object? sender, RoutedEventArgs e)
+    private bool IsTextInputFocused()
+    {
+        var focused = FocusManager?.GetFocusedElement();
+        return focused is TextBox
+            || (focused is Visual visual && visual.FindAncestorOfType<TextBox>(true) is not null);
+    }
+
+    private async void OnEditClick(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel
             || viewModel.SelectedInstance is not { } instance
@@ -127,7 +262,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnCopyClick(object? sender, RoutedEventArgs e)
+    private async void OnCopyClick(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel
             || viewModel.SelectedInstance is not { } instance
@@ -166,7 +301,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void OnDeleteClick(object? sender, RoutedEventArgs e)
+    private async void OnDeleteClick(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel viewModel
             || viewModel.SelectedInstance is not { } instance
@@ -215,49 +350,5 @@ public partial class MainWindow : Window
         {
             viewModel.ReportUiError($"Não foi possível excluir a instância: {ex.Message}");
         }
-    }
-
-    private async void OnImportMrpackClick(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel viewModel || viewModel.IsInstalling)
-        {
-            return;
-        }
-
-        IReadOnlyList<IStorageFile> files;
-        try
-        {
-            files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Importar modpack",
-                AllowMultiple = false,
-                FileTypeFilter =
-                [
-                    new FilePickerFileType("Modpacks (.mrpack, .json)")
-                    {
-                        Patterns = ["*.mrpack", "*.json"],
-                    },
-                ],
-            });
-        }
-        catch (Exception ex)
-        {
-            viewModel.ReportUiError($"Não foi possível abrir o seletor de arquivos: {ex.Message}");
-            return;
-        }
-
-        if (files.Count == 0)
-        {
-            return;
-        }
-
-        var path = files[0].TryGetLocalPath();
-        if (string.IsNullOrEmpty(path))
-        {
-            viewModel.ReportUiError("O arquivo selecionado não tem caminho local acessível.");
-            return;
-        }
-
-        await viewModel.ImportMrpackAsync(path);
     }
 }

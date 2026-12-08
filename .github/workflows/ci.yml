@@ -268,3 +268,36 @@ jobs:
             artifacts/Rdvex-Launcher-*
           if-no-files-found: error
           retention-days: 7
+
+  rust:
+    name: Rust launcher checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/launcher-rust
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/launcher-rust
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test
+
+      - name: Build (release)
+        run: cargo build --release

@@ -1,0 +1,323 @@
+<Window
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="clr-namespace:Rdvex.Launcher.Desktop.ViewModels"
+    xmlns:tabs="using:Rdvex.Launcher.Desktop.Views.Tabs"
+    x:Class="Rdvex.Launcher.Desktop.Views.NewInstanceWindow"
+    x:DataType="vm:MainWindowViewModel"
+    Title="Nova Instância — Rdvex Launcher"
+    Width="1000"
+    Height="640"
+    CanResize="False"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner"
+    Background="{DynamicResource RdvexBackgroundBrush}">
+
+    <Window.Resources>
+        <tabs:CountToBoolConverter x:Key="CountToBoolConverter" />
+    </Window.Resources>
+
+    <Window.Styles>
+        <!-- O card do catálogo desenha o visual; o ListBoxItem só posiciona. -->
+        <Style Selector="ListBox.catalog ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="ListBox.catalog ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.catalog ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.catalog ListBoxItem:selected Border.catalog-card">
+            <Setter Property="BorderBrush" Value="{DynamicResource RdvexAccentBrush}" />
+            <Setter Property="BorderThickness" Value="2" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Cabeçalho: nome derivado da seleção + grupo (sem conceito no app). -->
+        <Border Grid.Row="0"
+                Padding="16,12"
+                BorderBrush="{DynamicResource RdvexBorderSubtleBrush}"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,16,240" RowDefinitions="Auto,Auto" RowSpacing="4">
+                <TextBlock Classes="muted" FontSize="11" Text="Nome" />
+                <TextBox Grid.Row="1"
+                         IsReadOnly="True"
+                         Text="{Binding SelectedCatalogItem.Name}"
+                         PlaceholderText="Selecione um modpack" />
+
+                <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="Grupo" />
+                <TextBox Grid.Row="1"
+                         Grid.Column="2"
+                         IsEnabled="False"
+                         PlaceholderText="Sem grupo" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" ColumnDefinitions="190,*,320">
+            <!-- Coluna esquerda: origem da nova instância. -->
+            <Border Grid.Column="0"
+                    Background="{DynamicResource RdvexSidebarBrush}"
+                    BorderBrush="{DynamicResource RdvexBorderSubtleBrush}"
+                    BorderThickness="0,0,1,0">
+                <ListBox x:Name="SourceList"
+                         Classes="nav"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Margin="8"
+                         SelectionChanged="OnSourceSelectionChanged">
+                    <ListBoxItem Tag="custom">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF03EB;"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Custom" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
+
+                    <ListBoxItem Tag="import">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF102F;"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Import .mrpack" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
+
+                    <ListBoxItem Tag="modrinth">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF059F;"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Modrinth" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
+
+                    <ListBoxItem Tag="curseforge"
+                                 IsEnabled="False"
+                                 ToolTip.Tip="Em breve">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Classes="icon"
+                                       Text="&#xF0238;"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="CurseForge" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
+                </ListBox>
+            </Border>
+
+            <!-- Coluna central: um painel por origem, alternado pelo code-behind. -->
+            <Grid Grid.Column="1">
+                <Grid x:Name="ModrinthPanel"
+                      Margin="16,12"
+                      RowDefinitions="Auto,Auto,*"
+                      RowSpacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox Text="{Binding SearchText, Mode=TwoWay}"
+                                 PlaceholderText="Buscar modpacks..." />
+                        <Button Grid.Column="1"
+                                Classes="primary"
+                                Content="Buscar"
+                                Command="{Binding SearchModpacksCommand}" />
+                    </Grid>
+
+                    <TextBlock Grid.Row="1"
+                               Classes="muted"
+                               FontSize="11"
+                               Text="Buscando no Modrinth..."
+                               IsVisible="{Binding IsSearching}" />
+
+                    <Grid Grid.Row="2">
+                        <ListBox Classes="catalog"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 ItemsSource="{Binding SearchResults}"
+                                 SelectedItem="{Binding SelectedCatalogItem, Mode=TwoWay}"
+                                 SelectionChanged="OnCatalogSelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MainWindowViewModel+CatalogItem">
+                                    <Border Classes="card catalog-card" Padding="10">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="{Binding Name}"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Classes="muted"
+                                                       FontSize="11"
+                                                       Text="{Binding Description}"
+                                                       TextWrapping="Wrap"
+                                                       MaxLines="2"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <StackPanel HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    MaxWidth="320"
+                                    Spacing="4"
+                                    IsVisible="{Binding SearchResults.Count, Converter={StaticResource CountToBoolConverter}, ConverterParameter=invert}">
+                            <TextBlock Text="Nenhum resultado ainda."
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       TextAlignment="Center" />
+                            <TextBlock Classes="muted"
+                                       FontSize="12"
+                                       Text="Digite um termo e clique em Buscar."
+                                       TextAlignment="Center"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <StackPanel x:Name="CustomPanel"
+                            Margin="16,12"
+                            Spacing="10"
+                            IsVisible="False">
+                    <TextBlock Classes="card-title" Text="Importar de URL" />
+                    <TextBlock Classes="muted"
+                               FontSize="12"
+                               Text="Cole a URL https de um manifest .json. O launcher baixa o manifest e instala os arquivos do modpack."
+                               TextWrapping="Wrap" />
+                    <TextBox Text="{Binding ManifestUrl, Mode=TwoWay}"
+                             PlaceholderText="URL do manifest (.json)" />
+                    <Button Classes="primary"
+                            HorizontalAlignment="Left"
+                            Content="Importar manifest"
+                            Command="{Binding AddManifestFromUrlCommand}" />
+                </StackPanel>
+
+                <StackPanel x:Name="ImportPanel"
+                            Margin="16,12"
+                            Spacing="10"
+                            IsVisible="False">
+                    <TextBlock Classes="card-title" Text="Importar arquivo" />
+                    <TextBlock Classes="muted"
+                               FontSize="12"
+                               Text="Escolha um arquivo .mrpack ou um manifest .json. O .mrpack traz apenas os arquivos do pack; o Minecraft base e o loader não são instalados."
+                               TextWrapping="Wrap" />
+                    <Button Classes="primary"
+                            HorizontalAlignment="Left"
+                            Content="Escolher arquivo .mrpack…"
+                            Click="OnImportMrpackClick" />
+                </StackPanel>
+
+                <StackPanel x:Name="CurseForgePanel"
+                            Margin="16,12"
+                            Spacing="10"
+                            IsVisible="False">
+                    <TextBlock Classes="card-title" Text="CurseForge" />
+                    <TextBlock Text="Em breve" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted"
+                               FontSize="12"
+                               Text="A integração com o catálogo do CurseForge ainda não está disponível. Use o Modrinth ou importe um .mrpack."
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Coluna direita: detalhes da seleção e instalação. -->
+            <Border Grid.Column="2"
+                    Background="{DynamicResource RdvexCardBrush}"
+                    BorderBrush="{DynamicResource RdvexBorderSubtleBrush}"
+                    BorderThickness="1,0,0,0">
+                <Grid Margin="16,12" RowDefinitions="Auto,Auto,*,Auto,Auto" RowSpacing="12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="h2"
+                                   Text="{Binding SelectedCatalogItem.Name}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Classes="muted"
+                                   FontSize="12"
+                                   Text="{Binding SelectedCatalogItem.Description}"
+                                   TextWrapping="Wrap"
+                                   MaxLines="5"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted"
+                                   FontSize="12"
+                                   Text="Selecione um modpack na lista para ver os detalhes."
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding SelectedCatalogItem, Converter={x:Static ObjectConverters.IsNull}}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" Spacing="4">
+                        <TextBlock Classes="muted" FontSize="11" Text="Versão" />
+                        <ComboBox HorizontalAlignment="Stretch"
+                                  PlaceholderText="Escolha uma versão"
+                                  ItemsSource="{Binding SelectedVersions}"
+                                  SelectedItem="{Binding SelectedVersion, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:MainWindowViewModel+VersionItem">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding MinecraftVersion, StringFormat='MC {0}'}" />
+                                        <TextBlock Classes="muted" Text="{Binding LoaderVersion}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="3" Spacing="3">
+                        <TextBlock Classes="muted"
+                                   FontSize="11"
+                                   Text="Instalando..."
+                                   IsVisible="{Binding IsInstalling}" />
+                        <TextBlock Classes="muted"
+                                   FontSize="11"
+                                   Text="{Binding InstallStatus}"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding IsInstalling}" />
+                        <TextBlock Classes="muted"
+                                   FontSize="11"
+                                   Text="{Binding OperationStatus}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Button Grid.Row="4"
+                            Classes="primary"
+                            Content="Instalar"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Command="{Binding InstallFromCatalogCommand}"
+                            CommandParameter="{Binding SelectedVersion}"
+                            IsEnabled="{Binding SelectedVersion, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Rodapé: versão + ações. O OK espelha a ação da origem ativa. -->
+        <Border Grid.Row="2"
+                Padding="16,10"
+                BorderBrush="{DynamicResource RdvexBorderSubtleBrush}"
+                BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Classes="muted" FontSize="11" Text="{Binding AppVersionText}" />
+                    <TextBlock Classes="muted"
+                               FontSize="11"
+                               Text="A instalação roda em segundo plano." />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="ghost"
+                            Content="Cancelar"
+                            MinWidth="100"
+                            IsCancel="True"
+                            Click="OnCancelClick" />
+                    <Button x:Name="OkButton"
+                            Classes="primary"
+                            Content="OK"
+                            MinWidth="100"
+                            Click="OnOkClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

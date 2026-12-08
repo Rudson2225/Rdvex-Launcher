@@ -143,13 +143,13 @@ public partial class MainWindowViewModel
     /// Grava a raiz de dados customizada. A troca so vale no proximo inicio, entao
     /// aqui apenas persiste e avisa; caminho igual ao padrao vira null.
     /// </summary>
-    public void SetDataDirectory(string path)
+    public bool SetDataDirectory(string path)
     {
         var trimmed = path?.Trim() ?? string.Empty;
         if (trimmed.Length == 0)
         {
             ReportUiError("Informe um diretório de dados válido.");
-            return;
+            return false;
         }
 
         string normalized;
@@ -160,7 +160,7 @@ public partial class MainWindowViewModel
         catch (Exception ex)
         {
             ReportUiError($"Diretório inválido: {ex.Message}");
-            return;
+            return false;
         }
 
         var overridePath = normalized;
@@ -185,11 +185,13 @@ public partial class MainWindowViewModel
                 $"Diretório salvo: {savedDirectory}. Reinicie o launcher para aplicar; " +
                 $"as instâncias existentes continuam em {_paths.RootDirectory}.";
             OnPropertyChanged(nameof(DataDirectory));
+            return true;
         }
         catch (Exception ex)
         {
             SettingsStatus = $"Não foi possível salvar o diretório: {ex.Message}";
             ReportUiError($"Não foi possível salvar o diretório: {ex.Message}");
+            return false;
         }
     }
 

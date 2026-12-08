@@ -6,70 +6,100 @@
     x:DataType="vm:MainWindowViewModel">
 
     <StackPanel Spacing="8">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-            <TextBlock Classes="section-title" Text="Notícias" VerticalAlignment="Center" />
+        <!-- Header: título + "Ver todos" + refresh -->
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+            <TextBlock Text="Últimos Avisos"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource RdvexTextBrush}"
+                       VerticalAlignment="Center" />
             <Button Grid.Column="1"
-                    Classes="ghost"
-                    Content="Atualizar"
-                    Command="{Binding RefreshNewsCommand}" />
-            <Button Grid.Column="2"
-                    Classes="ghost"
-                    Content="Ver mais"
+                    Classes="link"
+                    Content="Ver todos"
+                    Command="{Binding ShowMoreNewsCommand}"
                     IsVisible="{Binding HasMoreNews}"
-                    Command="{Binding ShowMoreNewsCommand}" />
+                    Padding="4,0"
+                    MinHeight="0"
+                    VerticalAlignment="Center" />
+            <Button Grid.Column="2"
+                    Classes="icon"
+                    Content="&#xF0450;"
+                    Command="{Binding RefreshNewsCommand}"
+                    FontFamily="{DynamicResource MdiFont}"
+                    FontSize="15"
+                    Foreground="{DynamicResource RdvexTextSecondaryBrush}"
+                    Width="26"
+                    Height="26"
+                    MinWidth="0"
+                    MinHeight="0"
+                    Padding="0"
+                    ToolTip.Tip="Atualizar"
+                    VerticalAlignment="Center" />
         </Grid>
 
-        <TextBlock Classes="muted"
-                   FontSize="12"
-                   Text="Carregando notícias..."
+        <!-- Estados -->
+        <TextBlock Classes="caption"
+                   Text="Carregando..."
                    IsVisible="{Binding IsNewsLoading}" />
 
-        <Border Classes="card" Padding="14,12" IsVisible="{Binding HasNewsError}">
-            <StackPanel Spacing="8">
-                <TextBlock Text="{Binding NewsError}" TextWrapping="Wrap" />
-                <Button Classes="ghost" Content="Tentar novamente" Command="{Binding RefreshNewsCommand}" HorizontalAlignment="Left" />
+        <Border Classes="card"
+                Padding="10,8"
+                IsVisible="{Binding HasNewsError}">
+            <StackPanel Spacing="6">
+                <TextBlock Text="{Binding NewsError}"
+                           TextWrapping="Wrap"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource RdvexTextSecondaryBrush}" />
+                <Button Classes="link"
+                        Content="Tentar novamente"
+                        Command="{Binding RefreshNewsCommand}"
+                        Padding="0"
+                        MinHeight="0"
+                        HorizontalAlignment="Left" />
             </StackPanel>
         </Border>
 
+        <TextBlock Classes="caption"
+                   Text="Sem avisos no momento"
+                   IsVisible="{Binding HasNoNews}" />
+
+        <!-- Lista -->
         <ItemsControl ItemsSource="{Binding News}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <StackPanel Spacing="8" />
+                    <StackPanel Spacing="2" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:NewsItemViewModel">
                     <Button Classes="ghost"
-                            Padding="0"
+                            Padding="8,6"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Stretch"
+                            CornerRadius="3"
                             Click="OnNewsItemClick"
-                            Tag="{Binding}">
-                        <Border Classes="card" Padding="14,12">
-                            <StackPanel Spacing="4">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <TextBlock Text="{Binding Title}"
-                                               FontWeight="SemiBold"
-                                               TextWrapping="Wrap"
-                                               MaxLines="2"
-                                               TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1"
-                                               Classes="muted"
-                                               FontSize="11"
-                                               Text="{Binding DateText}" />
-                                </Grid>
-                                <TextBlock Classes="muted"
-                                           FontSize="11"
-                                           Text="{Binding SourceText}" />
-                                <TextBlock Classes="muted"
-                                           FontSize="12"
-                                           Text="{Binding Summary}"
+                            Tag="{Binding}"
+                            ToolTip.Tip="{Binding Title}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Border Width="6"
+                                    Height="6"
+                                    CornerRadius="3"
+                                    Background="#818CF8"
+                                    Margin="0,5,0,0"
+                                    VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="{Binding Title}"
+                                           FontSize="11.5"
+                                           FontWeight="SemiBold"
                                            TextWrapping="Wrap"
                                            MaxLines="2"
-                                           TextTrimming="CharacterEllipsis"
-                                           IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                           TextTrimming="CharacterEllipsis" />
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock Classes="caption" Text="{Binding DateText}" />
+                                    <TextBlock Classes="caption" Text="{Binding SourceText, StringFormat='· {0}'}" />
+                                </StackPanel>
                             </StackPanel>
-                        </Border>
+                        </Grid>
                     </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>

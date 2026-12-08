@@ -75,6 +75,7 @@ public partial class MainWindowViewModel : IDisposable
         _instanceSettingsStore = instanceSettingsStore;
         InitializeSettings(settingsStore, platform);
         _eventSubscription = _events.Subscribe(OnCoreEvent);
+        InitializeSession9();
     }
 
     [ObservableProperty]

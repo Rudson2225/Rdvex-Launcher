@@ -1,0 +1,215 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.Shell.DetailsPanel"
+    x:DataType="vm:MainWindowViewModel"
+    FontFamily="{DynamicResource RdvexFontFamily}"
+    FontSize="13"
+    Foreground="{DynamicResource RdvexTextBrush}">
+
+    <Border Background="{DynamicResource RdvexCardBrush}"
+            BorderBrush="{DynamicResource RdvexBorderSubtleBrush}"
+            BorderThickness="1,0,0,0"
+            Padding="16">
+        <Grid>
+            <!-- Estado vazio: nenhuma instância selecionada. -->
+            <StackPanel IsVisible="{Binding !HasSelection}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        MaxWidth="220"
+                        Spacing="8">
+                <TextBlock FontFamily="{DynamicResource MdiFont}"
+                           Text="&#xF03D7;"
+                           FontSize="40"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource RdvexTextMutedBrush}" />
+                <TextBlock Text="Nenhuma instância selecionada"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+                <TextBlock Classes="caption"
+                           Text="Selecione um card para ver os detalhes."
+                           TextAlignment="Center"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!-- Conteúdo: detalhes da instância selecionada. -->
+            <StackPanel IsVisible="{Binding HasSelection}"
+                        VerticalAlignment="Top"
+                        Spacing="14">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Border Width="56"
+                            Height="56"
+                            CornerRadius="12"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource RdvexAccentGradientBrush}">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF03D7;"
+                                   FontSize="28"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="6">
+                        <TextBlock Text="{Binding SelectedInstance.Name}"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   TextWrapping="Wrap"
+                                   MaxLines="2"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding SelectedInstance.Name}" />
+                        <Border Classes="badge online"
+                                IsVisible="{Binding SelectedInstance.IsRunning}"
+                                HorizontalAlignment="Left">
+                            <TextBlock Text="Em execução" />
+                        </Border>
+                        <Border Classes="badge neutral"
+                                IsVisible="{Binding !SelectedInstance.IsRunning}"
+                                HorizontalAlignment="Left">
+                            <TextBlock Text="Parado" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+
+                <Grid RowDefinitions="Auto,Auto,Auto"
+                      ColumnDefinitions="*,*"
+                      RowSpacing="8"
+                      ColumnSpacing="8">
+                    <Button Grid.Row="0"
+                            Grid.Column="0"
+                            Classes="primary"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Jogar"
+                            Command="{Binding LaunchInstanceCommand}"
+                            CommandParameter="{Binding SelectedInstance}"
+                            IsEnabled="{Binding SelectedInstance.CanLaunch}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                       Text="&#xF040A;"
+                                       FontSize="15"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Jogar" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="0"
+                            Grid.Column="1"
+                            Classes="danger"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Parar"
+                            Command="{Binding StopInstanceCommand}"
+                            CommandParameter="{Binding SelectedInstance}"
+                            IsEnabled="{Binding SelectedInstance.CanStop}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                       Text="&#xF04DB;"
+                                       FontSize="15"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Parar" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="1"
+                            Grid.Column="0"
+                            Classes="secondary"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Editar"
+                            IsEnabled="{Binding !IsOperationRunning}"
+                            Click="OnEditClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                       Text="&#xF03EB;"
+                                       FontSize="15"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Editar" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="1"
+                            Grid.Column="1"
+                            Classes="secondary"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Copiar"
+                            IsEnabled="{Binding !IsOperationRunning}"
+                            Click="OnCopyClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                       Text="&#xF018F;"
+                                       FontSize="15"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Copiar" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="2"
+                            Grid.Column="0"
+                            Classes="secondary"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Abrir pasta"
+                            Command="{Binding OpenInstanceFolderCommand}"
+                            CommandParameter="{Binding SelectedInstance}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                       Text="&#xF0770;"
+                                       FontSize="15"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Abrir pasta" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Grid.Row="2"
+                            Grid.Column="1"
+                            Classes="danger-soft"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            ToolTip.Tip="Excluir"
+                            IsEnabled="{Binding !IsOperationRunning}"
+                            Click="OnDeleteClick">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                       Text="&#xF01B4;"
+                                       FontSize="15"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="Excluir" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <WrapPanel ItemSpacing="6" LineSpacing="6">
+                    <Border Classes="chip">
+                        <TextBlock Text="{Binding SelectedInstance.MinecraftVersion, StringFormat='MC {0}'}" />
+                    </Border>
+                    <Border Classes="chip">
+                        <TextBlock Text="{Binding SelectedInstance.Loader}" />
+                    </Border>
+                    <Border Classes="chip">
+                        <TextBlock Text="{Binding MaxRamLabel, StringFormat='RAM {0}'}" />
+                    </Border>
+                </WrapPanel>
+
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="caption"
+                               Text="{Binding SelectedInstance.SizeFormatted}" />
+                    <Border Width="1"
+                            Height="12"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource RdvexBorderSubtleBrush}" />
+                    <TextBlock Classes="caption"
+                               Text="{Binding SelectedInstance.HealthText}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding SelectedInstance.HealthText}" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
