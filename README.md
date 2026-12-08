@@ -26,6 +26,7 @@ O layout Prism concentra a tela inicial em uma única página:
 - **Notícias** do Modrinth e **servidores** curados com status, jogadores, versão e ping.
 - **Instâncias** em cards de 120×140; a instância selecionada libera a **widebar** lateral de 80 px com Jogar, Parar, Editar, Copiar, Abrir e Excluir.
 - **Barra de status** de 28 px com instância selecionada, Java e versão.
+- **Shell de 3 colunas** (sidebar, conteúdo e painel de detalhes) com modal **Nova Instância** para criar uma instância.
 - **Configurações** em modal, com memória, runtime de Java e diretório de dados.
 
 Tema dark fixo com destaque verde.
@@ -34,7 +35,7 @@ Tema dark fixo com destaque verde.
 
 - .NET 10, Avalonia UI
 - DI + adapters por plataforma (Linux/Windows/macOS)
-- 734 tests, CI verde (3 SOs + VM test)
+- 742 tests, CI verde (3 SOs + VM test)
 
 ## Run
 

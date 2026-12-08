@@ -1,0 +1,67 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.Shell.TopBarView"
+    x:DataType="vm:MainWindowViewModel"
+    Height="52"
+    FontFamily="{DynamicResource RdvexFontFamily}"
+    FontSize="13"
+    Foreground="{DynamicResource RdvexTextBrush}">
+
+    <Border Background="{DynamicResource RdvexBackgroundBrush}"
+            BorderBrush="{DynamicResource RdvexBorderSubtleBrush}"
+            BorderThickness="0,0,0,1"
+            PointerPressed="OnBarPointerPressed"
+            DoubleTapped="OnBarDoubleTapped">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <!-- Busca global -->
+            <TextBox Grid.Column="0"
+                     MaxWidth="420"
+                     Margin="16,0"
+                     HorizontalAlignment="Stretch"
+                     VerticalAlignment="Center"
+                     PlaceholderText="Buscar instâncias e servidores…"
+                     Text="{Binding GlobalSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                <TextBox.InnerLeftContent>
+                    <TextBlock FontFamily="{DynamicResource MdiFont}"
+                               Text="&#xF0349;"
+                               FontSize="15"
+                               Margin="8,0,0,0"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource RdvexTextMutedBrush}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+
+            <!-- Ação primária -->
+            <Button Grid.Column="1"
+                    Classes="primary"
+                    VerticalAlignment="Center"
+                    Click="OnNewInstanceClick">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock FontFamily="{DynamicResource MdiFont}"
+                               Text="&#xF0415;"
+                               FontSize="15"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Nova Instância" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <!-- Controles de janela -->
+            <StackPanel Grid.Column="2"
+                        Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <!-- Glifos MDI verificados: window-minimize, window-maximize e window-close. -->
+                <Button Classes="window-control"
+                        Content="&#xF05B0;"
+                        Click="OnMinimizeClick" />
+                <Button Classes="window-control"
+                        Content="&#xF05AF;"
+                        Click="OnMaximizeClick" />
+                <Button Classes="window-close"
+                        Content="&#xF05AD;"
+                        Click="OnCloseClick" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

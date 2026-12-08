@@ -10,7 +10,7 @@
     CanResize="False"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterOwner"
-    Background="#2B2B2B">
+    Background="{DynamicResource RdvexBackgroundBrush}">
 
     <Window.Styles>
         <Style Selector="TextBlock.status-error">

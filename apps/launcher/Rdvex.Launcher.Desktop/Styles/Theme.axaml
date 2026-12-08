@@ -1,20 +1,51 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
-        <!-- Prism: paleta flat, sem sombras nem transições. -->
-        <SolidColorBrush x:Key="RdvexBackgroundBrush" Color="#2B2B2B" />
-        <SolidColorBrush x:Key="RdvexSurfaceBrush" Color="#323232" />
-        <SolidColorBrush x:Key="RdvexSurfaceHoverBrush" Color="#3C3C3C" />
-        <SolidColorBrush x:Key="RdvexAccentBrush" Color="#4CAF50" />
-        <SolidColorBrush x:Key="RdvexAccentHoverBrush" Color="#66BB6A" />
-        <SolidColorBrush x:Key="RdvexTextBrush" Color="#E0E0E0" />
-        <SolidColorBrush x:Key="RdvexMutedTextBrush" Color="#888888" />
-        <SolidColorBrush x:Key="RdvexBorderBrush" Color="#3C3C3C" />
-        <SolidColorBrush x:Key="RdvexSuccessBrush" Color="#4CAF50" />
-        <SolidColorBrush x:Key="RdvexSuccessHoverBrush" Color="#66BB6A" />
-        <SolidColorBrush x:Key="RdvexDangerBrush" Color="#E53935" />
-        <SolidColorBrush x:Key="RdvexDangerHoverBrush" Color="#EF5350" />
-        <SolidColorBrush x:Key="RdvexWarningBrush" Color="#FFB300" />
+        <!-- Paleta dark navy do Nerd Launcher. -->
+        <SolidColorBrush x:Key="RdvexBackgroundBrush" Color="#13151F" />
+        <SolidColorBrush x:Key="RdvexSurfaceBrush" Color="#1B1E2B" />
+        <SolidColorBrush x:Key="RdvexSurfaceHoverBrush" Color="#222636" />
+        <SolidColorBrush x:Key="RdvexBorderBrush" Color="#262A3B" />
+        <SolidColorBrush x:Key="RdvexAccentBrush" Color="#6366F1" />
+        <SolidColorBrush x:Key="RdvexAccentHoverBrush" Color="#7C3AED" />
+        <SolidColorBrush x:Key="RdvexTextBrush" Color="#E7E9F2" />
+        <SolidColorBrush x:Key="RdvexMutedTextBrush" Color="#9CA3B8" />
+        <SolidColorBrush x:Key="RdvexSuccessBrush" Color="#22C55E" />
+        <SolidColorBrush x:Key="RdvexSuccessHoverBrush" Color="#34D399" />
+        <SolidColorBrush x:Key="RdvexDangerBrush" Color="#EF4444" />
+        <SolidColorBrush x:Key="RdvexDangerHoverBrush" Color="#F87171" />
+        <SolidColorBrush x:Key="RdvexWarningBrush" Color="#F59E0B" />
+
+        <SolidColorBrush x:Key="RdvexSidebarBrush" Color="#161925" />
+        <SolidColorBrush x:Key="RdvexPanelBrush" Color="#161925" />
+        <SolidColorBrush x:Key="RdvexCardBrush" Color="#1B1E2B" />
+        <SolidColorBrush x:Key="RdvexCardHoverBrush" Color="#222636" />
+        <SolidColorBrush x:Key="RdvexBorderSubtleBrush" Color="#262A3B" />
+        <SolidColorBrush x:Key="RdvexTextPrimaryBrush" Color="#E7E9F2" />
+        <SolidColorBrush x:Key="RdvexTextSecondaryBrush" Color="#9CA3B8" />
+        <SolidColorBrush x:Key="RdvexTextMutedBrush" Color="#6B7280" />
+        <SolidColorBrush x:Key="RdvexAccentSoftBrush" Color="#336366F1" />
+        <SolidColorBrush x:Key="RdvexSuccessSoftBrush" Color="#2622C55E" />
+        <SolidColorBrush x:Key="RdvexDangerSoftBrush" Color="#26EF4444" />
+        <SolidColorBrush x:Key="RdvexInputBrush" Color="#1B1E2B" />
+        <SolidColorBrush x:Key="RdvexOverlayBrush" Color="#CC0D0F18" />
+
+        <LinearGradientBrush x:Key="RdvexAccentGradientBrush"
+                             StartPoint="0%,0%"
+                             EndPoint="100%,100%">
+            <GradientStop Offset="0" Color="#6366F1" />
+            <GradientStop Offset="1" Color="#7C3AED" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="RdvexAccentGradientHoverBrush"
+                             StartPoint="0%,0%"
+                             EndPoint="100%,100%">
+            <GradientStop Offset="0" Color="#7C8CF8" />
+            <GradientStop Offset="1" Color="#8B5CF6" />
+        </LinearGradientBrush>
+
+        <CornerRadius x:Key="RdvexRadiusSm">8</CornerRadius>
+        <CornerRadius x:Key="RdvexRadiusMd">10</CornerRadius>
+        <CornerRadius x:Key="RdvexRadiusLg">14</CornerRadius>
 
         <!-- O Avalonia 12 aceita lista de famílias; "fonts:Inter#Inter" aponta
              para a coleção embutida via WithInterFont (o nome puro cai no SO). -->
@@ -22,77 +53,85 @@
         <!-- Ícones Material Design (Assets/fonts, embutido via AvaloniaResource). -->
         <FontFamily x:Key="MdiFont">avares://Rdvex.Launcher.Desktop/Assets/fonts#Material Design Icons</FontFamily>
 
-        <!-- Accent do Fluent: todo derivado do verde Prism para Slider, ProgressBar e foco. -->
-        <Color x:Key="SystemAccentColor">#4CAF50</Color>
-        <Color x:Key="SystemAccentColorLight1">#4CAF50</Color>
-        <Color x:Key="SystemAccentColorLight2">#4CAF50</Color>
-        <Color x:Key="SystemAccentColorLight3">#4CAF50</Color>
-        <Color x:Key="SystemAccentColorDark1">#4CAF50</Color>
-        <Color x:Key="SystemAccentColorDark2">#4CAF50</Color>
-        <Color x:Key="SystemAccentColorDark3">#4CAF50</Color>
+        <!-- Accent do Fluent: todo derivado do indigo para Slider, ProgressBar e foco. -->
+        <Color x:Key="SystemAccentColor">#6366F1</Color>
+        <Color x:Key="SystemAccentColorLight1">#7C3AED</Color>
+        <Color x:Key="SystemAccentColorLight2">#818CF8</Color>
+        <Color x:Key="SystemAccentColorLight3">#A5B4FC</Color>
+        <Color x:Key="SystemAccentColorDark1">#4F46E5</Color>
+        <Color x:Key="SystemAccentColorDark2">#4338CA</Color>
+        <Color x:Key="SystemAccentColorDark3">#3730A3</Color>
 
-        <!-- TextBox: superfície escura, borda neutra e foco no accent. -->
-        <StaticResource x:Key="TextControlBackground" ResourceKey="RdvexSurfaceBrush" />
-        <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="RdvexSurfaceHoverBrush" />
-        <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="RdvexSurfaceBrush" />
-        <StaticResource x:Key="TextControlForeground" ResourceKey="RdvexTextBrush" />
-        <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="RdvexTextBrush" />
-        <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="RdvexTextBrush" />
-        <StaticResource x:Key="TextControlBorderBrush" ResourceKey="RdvexBorderBrush" />
-        <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="RdvexBorderBrush" />
+        <!-- TextBox: superfície de input, borda sutil e foco no accent. -->
+        <StaticResource x:Key="TextControlBackground" ResourceKey="RdvexInputBrush" />
+        <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="RdvexCardHoverBrush" />
+        <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="RdvexInputBrush" />
+        <StaticResource x:Key="TextControlForeground" ResourceKey="RdvexTextPrimaryBrush" />
+        <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="RdvexTextPrimaryBrush" />
+        <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="RdvexTextPrimaryBrush" />
+        <StaticResource x:Key="TextControlBorderBrush" ResourceKey="RdvexBorderSubtleBrush" />
+        <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="RdvexBorderSubtleBrush" />
         <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="RdvexAccentBrush" />
-        <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="RdvexMutedTextBrush" />
+        <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="RdvexTextMutedBrush" />
 
         <!-- ComboBox: mesma superfície do TextBox, dropdown no tom do card. -->
-        <StaticResource x:Key="ComboBoxBackground" ResourceKey="RdvexSurfaceBrush" />
-        <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="RdvexSurfaceHoverBrush" />
-        <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="RdvexSurfaceHoverBrush" />
-        <StaticResource x:Key="ComboBoxForeground" ResourceKey="RdvexTextBrush" />
-        <StaticResource x:Key="ComboBoxForegroundFocused" ResourceKey="RdvexTextBrush" />
-        <StaticResource x:Key="ComboBoxForegroundFocusedPressed" ResourceKey="RdvexTextBrush" />
-        <StaticResource x:Key="ComboBoxPlaceHolderForeground" ResourceKey="RdvexMutedTextBrush" />
-        <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="RdvexBorderBrush" />
-        <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="RdvexBorderBrush" />
-        <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="RdvexBorderBrush" />
+        <StaticResource x:Key="ComboBoxBackground" ResourceKey="RdvexInputBrush" />
+        <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="RdvexCardHoverBrush" />
+        <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="RdvexCardHoverBrush" />
+        <StaticResource x:Key="ComboBoxForeground" ResourceKey="RdvexTextPrimaryBrush" />
+        <StaticResource x:Key="ComboBoxForegroundFocused" ResourceKey="RdvexTextPrimaryBrush" />
+        <StaticResource x:Key="ComboBoxForegroundFocusedPressed" ResourceKey="RdvexTextPrimaryBrush" />
+        <StaticResource x:Key="ComboBoxPlaceHolderForeground" ResourceKey="RdvexTextMutedBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="RdvexBorderSubtleBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="RdvexBorderSubtleBrush" />
+        <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="RdvexBorderSubtleBrush" />
         <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="RdvexAccentBrush" />
-        <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="RdvexMutedTextBrush" />
-        <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="RdvexSurfaceBrush" />
-        <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="RdvexBorderBrush" />
+        <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="RdvexTextSecondaryBrush" />
+        <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="RdvexCardBrush" />
+        <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="RdvexBorderSubtleBrush" />
 
         <!-- ToolTip. -->
-        <StaticResource x:Key="ToolTipBackground" ResourceKey="RdvexSurfaceBrush" />
-        <StaticResource x:Key="ToolTipForeground" ResourceKey="RdvexTextBrush" />
-        <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="RdvexBorderBrush" />
+        <StaticResource x:Key="ToolTipBackground" ResourceKey="RdvexSurfaceHoverBrush" />
+        <StaticResource x:Key="ToolTipForeground" ResourceKey="RdvexTextPrimaryBrush" />
+        <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="RdvexBorderSubtleBrush" />
     </Styles.Resources>
 
     <!-- Botões -->
 
     <Style Selector="Button.primary">
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
     </Style>
     <Style Selector="Button.primary /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RdvexAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexAccentGradientBrush}" />
         <Setter Property="Foreground" Value="#FFFFFF" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RdvexAccentHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexAccentGradientHoverBrush}" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource RdvexAccentGradientHoverBrush}" />
+        <Setter Property="Opacity" Value="0.9" />
     </Style>
 
     <Style Selector="Button.play">
-        <Setter Property="Foreground" Value="#1B1B1B" />
+        <Setter Property="Foreground" Value="#0B1220" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="FontSize" Value="15" />
         <Setter Property="Padding" Value="24,10" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Button.play /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource RdvexSuccessBrush}" />
-        <Setter Property="Foreground" Value="#1B1B1B" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="Foreground" Value="#0B1220" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource RdvexSuccessHoverBrush}" />
@@ -100,60 +139,61 @@
 
     <Style Selector="Button.stop">
         <Setter Property="Foreground" Value="#FFFFFF" />
-        <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="Button.stop /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource RdvexDangerBrush}" />
         <Setter Property="Foreground" Value="#FFFFFF" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.stop:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource RdvexDangerHoverBrush}" />
     </Style>
 
     <Style Selector="Button.secondary">
-        <Setter Property="Foreground" Value="{DynamicResource RdvexTextBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="34" />
     </Style>
     <Style Selector="Button.secondary /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceBrush}" />
-        <Setter Property="Foreground" Value="{DynamicResource RdvexTextBrush}" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextPrimaryBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceHoverBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardHoverBrush}" />
     </Style>
 
     <Style Selector="Button.link">
         <Setter Property="Foreground" Value="{DynamicResource RdvexAccentBrush}" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.link /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource RdvexAccentBrush}" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource RdvexAccentHoverBrush}" />
     </Style>
 
-    <!-- Barra de ferramentas: ícone quadrado, fundo transparente, hover na borda. -->
+    <!-- Barra de ferramentas: ícone quadrado, fundo transparente, hover no tom do card. -->
     <Style Selector="Button.toolbar">
         <Setter Property="Width" Value="44" />
         <Setter Property="Height" Value="44" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource RdvexTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextSecondaryBrush}" />
         <Setter Property="FontFamily" Value="{DynamicResource MdiFont}" />
         <Setter Property="FontSize" Value="20" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -162,13 +202,15 @@
     <Style Selector="Button.toolbar /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.toolbar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextPrimaryBrush}" />
     </Style>
     <Style Selector="Button.toolbar:pressed /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="#454545" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardHoverBrush}" />
+        <Setter Property="Opacity" Value="0.85" />
     </Style>
 
     <!-- Barra lateral: 80px, ícone grande e label pequeno empilhados pelo conteúdo. -->
@@ -177,10 +219,10 @@
         <Setter Property="MinWidth" Value="80" />
         <Setter Property="MinHeight" Value="64" />
         <Setter Property="Padding" Value="4" />
-        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource RdvexTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextSecondaryBrush}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -188,10 +230,11 @@
     <Style Selector="Button.widebar /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.widebar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextPrimaryBrush}" />
     </Style>
 
     <!-- Item de menu suspenso. -->
@@ -199,26 +242,26 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Padding" Value="12,8" />
-        <Setter Property="MinHeight" Value="32" />
-        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource RdvexTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextPrimaryBrush}" />
         <Setter Property="FontSize" Value="13" />
     </Style>
     <Style Selector="Button.menu-item /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="Transitions" Value="{x:Null}" />
+        <Setter Property="CornerRadius" Value="8" />
     </Style>
     <Style Selector="Button.menu-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceHoverBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardHoverBrush}" />
     </Style>
 
     <!-- Textos -->
 
     <Style Selector="TextBlock.muted">
-        <Setter Property="Foreground" Value="{DynamicResource RdvexMutedTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextSecondaryBrush}" />
     </Style>
     <Style Selector="TextBlock.card-title">
         <Setter Property="FontSize" Value="15" />
@@ -233,7 +276,7 @@
         <Setter Property="FontSize" Value="18" />
     </Style>
     <Style Selector="TextBlock.status-bar">
-        <Setter Property="Foreground" Value="{DynamicResource RdvexMutedTextBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource RdvexTextSecondaryBrush}" />
         <Setter Property="FontSize" Value="11" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -241,25 +284,25 @@
     <!-- Cards e badges -->
 
     <Style Selector="Border.card">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="16" />
     </Style>
 
-    <!-- Chrome da UI nova. -->
+    <!-- Chrome da UI. -->
     <Style Selector="Border.toolbar">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexSidebarBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="0,0,0,1" />
         <Setter Property="Padding" Value="4,2" />
         <Setter Property="CornerRadius" Value="0" />
     </Style>
     <Style Selector="Border.widebar">
         <Setter Property="Width" Value="80" />
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexSidebarBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="0,0,1,0" />
         <Setter Property="Padding" Value="0,4" />
         <Setter Property="CornerRadius" Value="0" />
@@ -267,10 +310,10 @@
     <Style Selector="Border.instance-card">
         <Setter Property="Width" Value="120" />
         <Setter Property="Height" Value="140" />
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RdvexBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="10" />
         <Setter Property="Padding" Value="8" />
     </Style>
     <Style Selector="Border.instance-card.selected">
@@ -280,20 +323,20 @@
 
     <Style Selector="Border.status-running, Border.status-stopped, Border.status-error">
         <Setter Property="Padding" Value="8,3" />
-        <Setter Property="CornerRadius" Value="3" />
+        <Setter Property="CornerRadius" Value="10" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="TextElement.FontSize" Value="11" />
     </Style>
     <Style Selector="Border.status-running">
-        <Setter Property="Background" Value="#334CAF50" />
+        <Setter Property="Background" Value="{DynamicResource RdvexSuccessSoftBrush}" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource RdvexSuccessBrush}" />
     </Style>
     <Style Selector="Border.status-stopped">
-        <Setter Property="Background" Value="{DynamicResource RdvexSurfaceHoverBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{DynamicResource RdvexMutedTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RdvexCardHoverBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{DynamicResource RdvexTextSecondaryBrush}" />
     </Style>
     <Style Selector="Border.status-error">
-        <Setter Property="Background" Value="#33E53935" />
+        <Setter Property="Background" Value="{DynamicResource RdvexDangerSoftBrush}" />
         <Setter Property="TextElement.Foreground" Value="{DynamicResource RdvexDangerBrush}" />
     </Style>
 </Styles>

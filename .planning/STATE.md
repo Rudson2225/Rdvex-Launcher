@@ -104,3 +104,29 @@ Items acknowledged and deferred at milestone close, most recent first:
 Last session: 2026-10-05T16:58:15.975Z
 Stopped at: Phase 2 context gathered + plan created
 Resume file: /mnt/ssd-extra/projetos/03. Rdvex/.planning/phases/02-real-ilauncherapi-launchercore-integration/02-CONTEXT.md
+
+## Session 9 — 2026-12-07
+
+Branch: `feat/ui-redesign`
+
+### Deliveries
+
+- Design system navy/indigo (tema e estilos de controles do desktop).
+- Shell de 3 colunas (sidebar, conteúdo e painel de detalhes) com barra superior e barra de status.
+- Modal Nova Instância (`NewInstanceWindow`) para criar uma instância.
+- Busca global de instâncias + ação Copiar IP nos servidores.
+- Painéis de servidores e notícias reformulados.
+- Atalhos de teclado: F5, Ctrl+N, Enter, Delete e Esc.
+
+### Validation (2026-12-07)
+
+- Build Release limpo (`dotnet build Rdvex.sln -c Release --no-incremental`): 0 avisos, 0 erros (1m03s).
+- Suíte completa (`Category!=Jvm`, thread única, PostgreSQL em 127.0.0.1:5433): 742 testes — 742 aprovados, 0 falhas, 0 ignorados (1m49s).
+- `dotnet list package --vulnerable --include-transitive`: nenhuma vulnerabilidade nos 10 projetos da solução.
+
+### Risks / known limitations
+
+- `WindowDecorations="None"` no Avalonia 12.1.3: resize nativo da janela não exercitado em runtime.
+- Converter de banner data-URI (`DataUriToBitmapConverter`) validado apenas por compilação.
+- CurseForge e Grupo sem backend (UI desabilitada/informativa).
+- Fluxo visual não testado em runtime; validação apenas por build e suíte automatizada.

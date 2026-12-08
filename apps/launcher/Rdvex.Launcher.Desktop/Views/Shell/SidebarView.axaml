@@ -1,0 +1,156 @@
+<UserControl
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Rdvex.Launcher.Desktop.ViewModels"
+    x:Class="Rdvex.Launcher.Desktop.Views.Shell.SidebarView"
+    x:DataType="vm:MainWindowViewModel"
+    Width="210"
+    FontFamily="{DynamicResource RdvexFontFamily}"
+    FontSize="13"
+    Foreground="{DynamicResource RdvexTextBrush}">
+
+    <Border Background="{DynamicResource RdvexSidebarBrush}"
+            BorderBrush="{DynamicResource RdvexBorderSubtleBrush}"
+            BorderThickness="0,0,1,0">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <!-- Marca -->
+            <StackPanel Grid.Row="0"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        Margin="16,16,10,10">
+                <Image Width="30"
+                       Height="30"
+                       VerticalAlignment="Center"
+                       Source="avares://Rdvex.Launcher.Desktop/Assets/icon.png" />
+                <StackPanel VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Rdvex Launcher"
+                               FontSize="15"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource RdvexTextBrush}" />
+                    <TextBlock Text="{Binding AppVersionText}"
+                               FontSize="10"
+                               Foreground="{DynamicResource RdvexTextMutedBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Navegação -->
+            <ListBox x:Name="NavList"
+                     Grid.Row="1"
+                     Classes="nav"
+                     Margin="10,4"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectionChanged="OnNavSelectionChanged">
+                <ListBoxItem>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF02DC;"
+                                   FontSize="18"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Início" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+
+                <ListBoxItem>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF03D7;"
+                                   FontSize="18"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Instâncias" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+
+                <ListBoxItem>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF018B;"
+                                   FontSize="18"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Explorar Modpacks" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+
+                <ListBoxItem>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF048B;"
+                                   FontSize="18"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Servidores" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+
+                <ListBoxItem>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF01DA;"
+                                   FontSize="18"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Downloads" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+
+                <ListBoxItem>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF0176;"
+                                   FontSize="18"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Java Runtimes" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+
+                <ListBoxItem>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF0493;"
+                                   FontSize="18"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Text="Configurações" FontSize="13" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+            </ListBox>
+
+            <!-- Conta local -->
+            <Border Grid.Row="2" Classes="card" Margin="10,12" Padding="10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Border Width="32"
+                            Height="32"
+                            CornerRadius="16"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource RdvexAccentGradientBrush}">
+                        <TextBlock Text="RD"
+                                   FontSize="11"
+                                   FontWeight="Bold"
+                                   Foreground="White"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="Jogador local"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource RdvexTextBrush}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="Conta local"
+                                   FontSize="10"
+                                   Foreground="{DynamicResource RdvexTextMutedBrush}" />
+                    </StackPanel>
+
+                    <Button Grid.Column="2"
+                            Classes="icon"
+                            IsEnabled="False"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="Conta em breve">
+                        <TextBlock FontFamily="{DynamicResource MdiFont}"
+                                   Text="&#xF0343;"
+                                   FontSize="16" />
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

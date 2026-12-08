@@ -9,7 +9,7 @@
     CanResize="False"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterOwner"
-    Background="#2B2B2B">
+    Background="{DynamicResource RdvexBackgroundBrush}">
 
     <tabs:DownloadsTabView />
 </Window>

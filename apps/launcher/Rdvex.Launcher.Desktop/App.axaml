@@ -4,7 +4,6 @@
              RequestedThemeVariant="Dark">
     <Application.Styles>
         <FluentTheme />
-        <StyleInclude Source="avares://Rdvex.Launcher.Desktop/Styles/Theme.axaml" />
 
         <!-- Corpo da UI: 13px (o padrão do Fluent é 14, os textos secundários usam a classe hint). -->
         <Style Selector="Window">
@@ -44,5 +43,9 @@
             <Setter Property="FontFamily" Value="monospace" />
             <Setter Property="FontSize" Value="12" />
         </Style>
+
+        <!-- Design system por último: os estilos de classe vencem os defaults acima. -->
+        <StyleInclude Source="avares://Rdvex.Launcher.Desktop/Styles/Theme.axaml" />
+        <StyleInclude Source="avares://Rdvex.Launcher.Desktop/Styles/Controls.axaml" />
     </Application.Styles>
 </Application>

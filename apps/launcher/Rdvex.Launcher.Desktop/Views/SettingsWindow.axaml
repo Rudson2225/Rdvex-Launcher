@@ -11,7 +11,7 @@
     SizeToContent="Manual"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterOwner"
-    Background="#2B2B2B">
+    Background="{DynamicResource RdvexBackgroundBrush}">
 
     <Grid RowDefinitions="*,Auto">
         <ScrollViewer VerticalScrollBarVisibility="Auto"
